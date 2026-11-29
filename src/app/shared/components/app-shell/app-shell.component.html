@@ -1,15 +1,345 @@
 <div class="flex min-h-screen w-full bg-background text-foreground">
+  <!-- Desktop Sidebar -->
+  <aside
+    class="sticky top-0 hidden h-screen shrink-0 flex-col border-e bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-out lg:flex print:hidden"
+    [class.w-[60px]]="collapsed()"
+    [class.w-60]="!collapsed()"
+  >
+    <div
+      class="flex h-14 items-center gap-2.5 px-4"
+      [class.justify-center]="collapsed()"
+      [class.px-0]="collapsed()"
+    >
+      <span
+        class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"
+      >
+        <svg lucideFlaskConical class="size-4" [strokeWidth]="2"></svg>
+      </span>
+      @if (!collapsed()) {
+        <div class="min-w-0 leading-tight">
+          <p class="truncate text-sm font-bold">
+            {{ i18n.t('مساعد المعلّم', 'Teacher Assistant') }}
+          </p>
+          <p class="truncate text-[11px] text-muted-foreground">
+            {{ i18n.t('Teacher Assistant', 'مساعد المعلّم') }}
+          </p>
+        </div>
+      }
+    </div>
+
+    <nav
+      class="flex-1 space-y-4 overflow-y-auto px-2 py-3"
+      [attr.aria-label]="i18n.t('القائمة الرئيسية', 'Main menu')"
+    >
+      @for (group of navGroups; track group.en) {
+        <div>
+          @if (!collapsed()) {
+            <p class="mb-1 px-2 text-xs font-medium text-muted-foreground">
+              {{ i18n.lang() === 'en' ? group.en : group.ar }}
+            </p>
+          }
+          <ul class="space-y-0.5">
+            @for (item of group.items; track item.to) {
+              @let label = i18n.lang() === 'en' ? item.en : item.ar;
+              <li>
+                @if (item.implemented) {
+                  <a
+                    [routerLink]="item.to"
+                    routerLinkActive="bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                    #rla="routerLinkActive"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    [attr.title]="collapsed() ? label : null"
+                    [attr.aria-label]="collapsed() ? label : null"
+                    class="group relative flex h-9 items-center gap-2.5 rounded-md px-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+                    [class.justify-center]="collapsed()"
+                    [class.px-0]="collapsed()"
+                  >
+                    @if (rla.isActive) {
+                      <span class="absolute inset-y-2 start-0 w-0.5 rounded-full bg-primary"></span>
+                    }
+                    <svg
+                      [lucideIcon]="item.icon"
+                      class="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
+                      [strokeWidth]="rla.isActive ? 2.2 : 1.8"
+                    ></svg>
+                    @if (!collapsed()) {
+                      <span class="truncate">{{ label }}</span>
+                    }
+                  </a>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="notifyUpcoming(item)"
+                    [attr.title]="collapsed() ? label : null"
+                    [attr.aria-label]="collapsed() ? label : null"
+                    class="group relative flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-start text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+                    [class.justify-center]="collapsed()"
+                    [class.px-0]="collapsed()"
+                  >
+                    <svg
+                      [lucideIcon]="item.icon"
+                      class="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
+                      [strokeWidth]="1.8"
+                    ></svg>
+                    @if (!collapsed()) {
+                      <span class="truncate">{{ label }}</span>
+                    }
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+
+    <button
+      type="button"
+      (click)="notifyUpcoming(navGroups[3].items[2])"
+      class="m-2 flex items-center gap-2.5 rounded-lg border bg-background p-2 text-start transition-colors hover:bg-accent"
+      [class.justify-center]="collapsed()"
+      [class.border-0]="collapsed()"
+      [class.bg-transparent]="collapsed()"
+      [class.p-1]="collapsed()"
+    >
+      <span
+        class="grid size-8 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold text-foreground"
+      >
+        {{ teacherInitials() }}
+      </span>
+      @if (!collapsed()) {
+        <div class="min-w-0 leading-tight">
+          <p class="truncate text-sm font-semibold">{{ teacherDisplayName() }}</p>
+          <p class="truncate text-xs text-muted-foreground">{{ teacherTitle() }}</p>
+        </div>
+      }
+    </button>
+  </aside>
+
+  <!-- Main Area -->
   <div class="flex min-w-0 flex-1 flex-col">
+    <!-- Header -->
     <header class="sticky top-0 z-30 border-b bg-background/80 backdrop-blur print:hidden">
       <div class="flex h-14 items-center gap-2 px-4 sm:px-6">
-        <span class="text-sm font-bold">{{ i18n.t('مساعد المعلّم', 'Teacher Assistant') }}</span>
+        <div class="flex items-center gap-2 lg:hidden">
+          <span
+            class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"
+          >
+            <svg lucideFlaskConical class="size-4" [strokeWidth]="2"></svg>
+          </span>
+          <span class="font-bold">{{ i18n.t('مساعد المعلّم', 'Teacher Assistant') }}</span>
+        </div>
+
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          class="hidden size-9 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent lg:inline-flex"
+          [attr.aria-label]="
+            collapsed()
+              ? i18n.t('توسيع القائمة', 'Expand menu')
+              : i18n.t('طي القائمة', 'Collapse menu')
+          "
+        >
+          <svg lucidePanelLeft class="size-4 rtl:-scale-x-100" [strokeWidth]="1.8"></svg>
+        </button>
+
+        <span class="hidden h-4 w-px bg-border lg:block"></span>
+        <p class="hidden truncate text-sm font-medium lg:block">
+          {{ i18n.t('لوحة التحكم', 'Dashboard') }}
+        </p>
+
+        <div class="ms-auto flex items-center gap-1">
+          <!-- Live Egypt & UAE Clocks (Africa/Cairo & Asia/Dubai) -->
+          <div
+            class="hidden items-center gap-3 rounded-lg border bg-background px-3 py-1 text-sm md:flex"
+            aria-live="off"
+          >
+            <span class="relative flex size-2">
+              <span
+                class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden"
+              ></span>
+              <span class="relative inline-flex size-2 rounded-full bg-success"></span>
+            </span>
+            <span class="text-muted-foreground">{{ clock.cairoDate() }}</span>
+            <span class="h-4 w-px bg-border"></span>
+            <span class="tabular-nums">
+              <span class="text-muted-foreground">{{ i18n.t('مصر', 'Egypt') }}</span>
+              <span class="ms-1 font-semibold">{{ clock.cairoTime() }}</span>
+            </span>
+            <span class="hidden tabular-nums lg:inline">
+              <span class="text-muted-foreground">{{ i18n.t('الإمارات', 'UAE') }}</span>
+              <span class="ms-1 font-semibold">{{ clock.dubaiTime() }}</span>
+            </span>
+          </div>
+
+          <span class="mx-1 hidden h-4 w-px bg-border md:block"></span>
+
+          <!-- Language Toggle -->
+          <button
+            type="button"
+            (click)="i18n.toggleLang()"
+            class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors hover:bg-accent"
+            [attr.aria-label]="
+              i18n.lang() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'
+            "
+          >
+            <svg lucideLanguages class="size-4" [strokeWidth]="1.8"></svg>
+            <span>{{ i18n.lang() === 'ar' ? 'EN' : 'ع' }}</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button
+            type="button"
+            (click)="theme.toggle()"
+            class="inline-flex size-9 items-center justify-center rounded-md transition-colors hover:bg-accent"
+            [attr.aria-label]="
+              theme.theme() === 'dark'
+                ? i18n.t('الوضع الفاتح', 'Light mode')
+                : i18n.t('الوضع الداكن', 'Dark mode')
+            "
+          >
+            @if (theme.theme() === 'dark') {
+              <svg lucideSun class="size-4" [strokeWidth]="1.8"></svg>
+            } @else {
+              <svg lucideMoon class="size-4" [strokeWidth]="1.8"></svg>
+            }
+          </button>
+        </div>
       </div>
     </header>
 
+    <!-- Main Router Content -->
     <main
       class="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12 print:max-w-none print:p-0"
     >
-      <router-outlet />
+      <div class="animate-rise">
+        <router-outlet />
+      </div>
     </main>
   </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav
+    class="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
+    [attr.aria-label]="i18n.t('التنقل السفلي', 'Bottom navigation')"
+  >
+    <ul class="grid grid-cols-5">
+      @for (item of mobileMainItems; track item.to) {
+        @let shortLabel = i18n.lang() === 'en' ? item.shortEn : item.shortAr;
+        <li>
+          @if (item.implemented) {
+            <a
+              [routerLink]="item.to"
+              routerLinkActive="font-semibold text-foreground"
+              #mrla="routerLinkActive"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="flex flex-col items-center gap-1 py-2 text-[11px] text-muted-foreground transition-colors"
+            >
+              <span
+                class="grid h-7 w-12 place-items-center rounded-md transition-colors"
+                [class.bg-accent]="mrla.isActive"
+              >
+                <svg
+                  [lucideIcon]="item.icon"
+                  class="size-5"
+                  [strokeWidth]="mrla.isActive ? 2.1 : 1.7"
+                ></svg>
+              </span>
+              {{ shortLabel }}
+            </a>
+          } @else {
+            <button
+              type="button"
+              (click)="notifyUpcoming(item)"
+              class="flex w-full flex-col items-center gap-1 py-2 text-[11px] text-muted-foreground transition-colors"
+            >
+              <span class="grid h-7 w-12 place-items-center rounded-md transition-colors">
+                <svg [lucideIcon]="item.icon" class="size-5" [strokeWidth]="1.7"></svg>
+              </span>
+              {{ shortLabel }}
+            </button>
+          }
+        </li>
+      }
+
+      <li>
+        <button
+          type="button"
+          (click)="openMobileMore()"
+          class="flex w-full flex-col items-center gap-1 py-2 text-[11px] text-muted-foreground"
+        >
+          <span class="grid h-7 w-12 place-items-center rounded-md">
+            <svg lucideLayoutGrid class="size-5" [strokeWidth]="1.7"></svg>
+          </span>
+          {{ i18n.t('المزيد', 'More') }}
+        </button>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Mobile "More" Bottom Sheet -->
+  @if (mobileMoreOpen()) {
+    <div
+      class="fixed inset-0 z-50 flex items-end bg-background/80 backdrop-blur-xs lg:hidden"
+      (click)="closeMobileMore()"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="i18n.t('المزيد', 'More')"
+    >
+      <div
+        (click)="$event.stopPropagation()"
+        class="w-full rounded-t-2xl border-t bg-background p-5 pb-8 shadow-lift"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold">{{ i18n.t('المزيد', 'More') }}</h2>
+          <button
+            type="button"
+            (click)="closeMobileMore()"
+            class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            [attr.aria-label]="i18n.t('إغلاق', 'Close')"
+          >
+            <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+          </button>
+        </div>
+        <ul class="mt-4 grid grid-cols-2 gap-2 stagger">
+          @for (item of mobileExtraItems; track item.to) {
+            <li>
+              <button
+                type="button"
+                (click)="notifyUpcoming(item)"
+                class="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-start text-sm transition-colors hover:bg-accent"
+              >
+                <svg [lucideIcon]="item.icon" class="size-5 shrink-0" [strokeWidth]="1.6"></svg>
+                <span>{{ i18n.lang() === 'en' ? item.en : item.ar }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+
+  <!-- Lightweight Feedback Toast -->
+  @if (noticeService.notice(); as activeNotice) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="fixed top-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-start justify-between gap-3 rounded-xl border bg-popover px-4 py-3 text-popover-foreground shadow-lift animate-rise"
+    >
+      <div class="min-w-0">
+        <p class="text-sm font-semibold">{{ activeNotice.title }}</p>
+        @if (activeNotice.description) {
+          <p class="mt-0.5 text-xs text-muted-foreground">{{ activeNotice.description }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        (click)="noticeService.dismiss()"
+        class="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+        [attr.aria-label]="i18n.t('إغلاق', 'Dismiss')"
+      >
+        <svg lucideX class="size-3.5" [strokeWidth]="1.8"></svg>
+      </button>
+    </div>
+  }
 </div>
