@@ -6,9 +6,13 @@ export const routes: Routes = [
   {
     path: '',
     component: AppShellComponent,
-    // Feature routes will be lazy-loaded here feature-by-feature:
-    // dashboard (''), students, schedule, worksheets, question-bank, payments, reports, settings
-    children: [],
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      },
+    ],
   },
   {
     path: '**',

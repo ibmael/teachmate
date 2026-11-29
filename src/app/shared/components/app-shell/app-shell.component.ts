@@ -1,15 +1,226 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  LucideCalendarDays,
+  LucideDynamicIcon,
+  LucideFileBarChart,
+  LucideFlaskConical,
+  LucideLanguages,
+  LucideLayoutDashboard,
+  LucideLayoutGrid,
+  LucideLibrary,
+  LucideMoon,
+  LucidePanelLeft,
+  LucideSettings,
+  LucideSparkles,
+  LucideSun,
+  LucideUsers,
+  LucideWallet,
+  LucideX,
+  type LucideIconData,
+} from '@lucide/angular';
 
+import { DEFAULT_SETTINGS, teacherName } from '../../../core/data/tutor-mock.data';
+import { TEACHER_TITLE } from '../../../core/models/tutor.model';
+import { ClockService } from '../../../core/services/clock.service';
 import { I18nService } from '../../../core/services/i18n.service';
+import { NoticeService } from '../../../core/services/notice.service';
+import { ThemeService } from '../../../core/services/theme.service';
+
+type NavPath =
+  | '/'
+  | '/students'
+  | '/schedule'
+  | '/worksheets'
+  | '/question-bank'
+  | '/payments'
+  | '/reports'
+  | '/settings';
+
+interface NavItem {
+  to: NavPath;
+  ar: string;
+  en: string;
+  shortAr: string;
+  shortEn: string;
+  icon: LucideIconData;
+  implemented?: boolean;
+}
+
+interface NavGroup {
+  ar: string;
+  en: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    ar: 'عام',
+    en: 'General',
+    items: [
+      {
+        to: '/',
+        ar: 'لوحة التحكم',
+        en: 'Dashboard',
+        shortAr: 'الرئيسية',
+        shortEn: 'Home',
+        icon: LucideLayoutDashboard.icon,
+        implemented: true,
+      },
+    ],
+  },
+  {
+    ar: 'التدريس',
+    en: 'Teaching',
+    items: [
+      {
+        to: '/students',
+        ar: 'الطلاب',
+        en: 'Students',
+        shortAr: 'الطلاب',
+        shortEn: 'Students',
+        icon: LucideUsers.icon,
+      },
+      {
+        to: '/schedule',
+        ar: 'الجدول الأسبوعي',
+        en: 'Weekly schedule',
+        shortAr: 'الجدول',
+        shortEn: 'Schedule',
+        icon: LucideCalendarDays.icon,
+      },
+    ],
+  },
+  {
+    ar: 'المحتوى',
+    en: 'Content',
+    items: [
+      {
+        to: '/worksheets',
+        ar: 'مولّد أوراق العمل',
+        en: 'Worksheet generator',
+        shortAr: 'أوراق العمل',
+        shortEn: 'Worksheets',
+        icon: LucideSparkles.icon,
+      },
+      {
+        to: '/question-bank',
+        ar: 'بنك الأسئلة',
+        en: 'Question bank',
+        shortAr: 'بنك الأسئلة',
+        shortEn: 'Questions',
+        icon: LucideLibrary.icon,
+      },
+    ],
+  },
+  {
+    ar: 'الإدارة',
+    en: 'Admin',
+    items: [
+      {
+        to: '/payments',
+        ar: 'المدفوعات',
+        en: 'Payments',
+        shortAr: 'المدفوعات',
+        shortEn: 'Payments',
+        icon: LucideWallet.icon,
+      },
+      {
+        to: '/reports',
+        ar: 'التقارير الشهرية',
+        en: 'Monthly reports',
+        shortAr: 'التقارير',
+        shortEn: 'Reports',
+        icon: LucideFileBarChart.icon,
+      },
+      {
+        to: '/settings',
+        ar: 'الإعدادات',
+        en: 'Settings',
+        shortAr: 'الإعدادات',
+        shortEn: 'Settings',
+        icon: LucideSettings.icon,
+      },
+    ],
+  },
+];
+
+const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+const MOBILE_MAIN_PATHS = new Set<NavPath>(['/', '/students', '/schedule', '/worksheets']);
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LucideDynamicIcon,
+    LucideFlaskConical,
+    LucidePanelLeft,
+    LucideLanguages,
+    LucideSun,
+    LucideMoon,
+    LucideLayoutGrid,
+    LucideX,
+  ],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppShellComponent {
   protected readonly i18n = inject(I18nService);
+  protected readonly theme = inject(ThemeService);
+  protected readonly clock = inject(ClockService);
+  protected readonly noticeService = inject(NoticeService);
+
+  protected readonly collapsed = signal(false);
+  protected readonly mobileMoreOpen = signal(false);
+
+  protected readonly navGroups = NAV_GROUPS;
+  protected readonly mobileMainItems = ALL_ITEMS.filter((item) => MOBILE_MAIN_PATHS.has(item.to));
+  protected readonly mobileExtraItems = ALL_ITEMS.filter((item) => !MOBILE_MAIN_PATHS.has(item.to));
+
+  protected readonly teacherDisplayName = computed(() =>
+    teacherName(DEFAULT_SETTINGS, this.i18n.lang()),
+  );
+  protected readonly teacherTitle = computed(() => TEACHER_TITLE[this.i18n.lang()]);
+  protected readonly teacherInitials = computed(() =>
+    this.i18n.lang() === 'en' ? 'HE' : 'هغ',
+  );
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.mobileMoreOpen.set(false);
+  }
+
+  protected toggleSidebar(): void {
+    this.collapsed.update((c) => !c);
+  }
+
+  protected openMobileMore(): void {
+    this.mobileMoreOpen.set(true);
+  }
+
+  protected closeMobileMore(): void {
+    this.mobileMoreOpen.set(false);
+  }
+
+  protected notifyUpcoming(item: NavItem): void {
+    this.mobileMoreOpen.set(false);
+    const label = this.i18n.lang() === 'en' ? item.en : item.ar;
+    this.noticeService.show(
+      this.i18n.t(`${label} — قريبًا`, `${label} — Coming soon`),
+      this.i18n.t(
+        'سيتم بناء هذه الصفحة في الخطوات القادمة.',
+        'This feature will be implemented in an upcoming step.',
+      ),
+    );
+  }
 }
