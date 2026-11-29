@@ -12,6 +12,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
+      {
+        path: 'students',
+        loadComponent: () =>
+          import('./features/students/students.component').then((m) => m.StudentsComponent),
+      },
+      {
+        path: 'students/:studentId',
+        loadComponent: () =>
+          import('./features/students/components/student-details/student-details.component').then(
+            (m) => m.StudentDetailsComponent,
+          ),
+      },
     ],
   },
   {

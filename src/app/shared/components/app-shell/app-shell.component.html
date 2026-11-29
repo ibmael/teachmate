@@ -47,7 +47,7 @@
                     [routerLink]="item.to"
                     routerLinkActive="bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
                     #rla="routerLinkActive"
-                    [routerLinkActiveOptions]="{ exact: true }"
+                    [routerLinkActiveOptions]="{ exact: item.to === '/' }"
                     [attr.title]="collapsed() ? label : null"
                     [attr.aria-label]="collapsed() ? label : null"
                     class="group relative flex h-9 items-center gap-2.5 rounded-md px-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
@@ -145,7 +145,7 @@
 
         <span class="hidden h-4 w-px bg-border lg:block"></span>
         <p class="hidden truncate text-sm font-medium lg:block">
-          {{ i18n.t('لوحة التحكم', 'Dashboard') }}
+          {{ currentPageTitle() }}
         </p>
 
         <div class="ms-auto flex items-center gap-1">
@@ -232,7 +232,7 @@
               [routerLink]="item.to"
               routerLinkActive="font-semibold text-foreground"
               #mrla="routerLinkActive"
-              [routerLinkActiveOptions]="{ exact: true }"
+              [routerLinkActiveOptions]="{ exact: item.to === '/' }"
               class="flex flex-col items-center gap-1 py-2 text-[11px] text-muted-foreground transition-colors"
             >
               <span
