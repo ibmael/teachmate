@@ -1,12 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  HostListener,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, HostListener, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   LucideCalendarDays,
   LucideDynamicIcon,
@@ -87,6 +82,7 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الطلاب',
         shortEn: 'Students',
         icon: LucideUsers.icon,
+        implemented: true,
       },
       {
         to: '/schedule',
@@ -179,6 +175,24 @@ export class AppShellComponent {
   protected readonly theme = inject(ThemeService);
   protected readonly clock = inject(ClockService);
   protected readonly noticeService = inject(NoticeService);
+  private readonly router = inject(Router);
+
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  protected readonly currentPageTitle = computed(() => {
+    const url = this.currentUrl();
+    if (url.startsWith('/students')) {
+      return this.i18n.t('الطلاب', 'Students');
+    }
+    return this.i18n.t('لوحة التحكم', 'Dashboard');
+  });
 
   protected readonly collapsed = signal(false);
   protected readonly mobileMoreOpen = signal(false);

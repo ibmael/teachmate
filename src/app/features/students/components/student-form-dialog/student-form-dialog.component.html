@@ -1,0 +1,416 @@
+@if (open()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-xs"
+    (click)="close()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="
+      isEditMode()
+        ? i18n.t('تعديل بيانات الطالب', 'Edit student')
+        : i18n.t('إضافة طالب جديد', 'Add a new student')
+    "
+  >
+    <div
+      (click)="$event.stopPropagation()"
+      class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border bg-background p-5 shadow-lift sm:p-6 animate-rise"
+    >
+      <div class="flex items-start justify-between gap-4 border-b pb-4">
+        <div>
+          <h2 class="text-lg font-semibold">
+            {{
+              isEditMode()
+                ? i18n.t('تعديل بيانات الطالب', 'Edit student')
+                : i18n.t('إضافة طالب جديد', 'Add a new student')
+            }}
+          </h2>
+          <p class="mt-1 text-sm text-muted-foreground">
+            {{
+              isEditMode()
+                ? i18n.t('تحديث بيانات الطالب ومواعيد الحصص.', 'Update student profile and weekly lessons.')
+                : i18n.t('سيظهر في القائمة ولوحة التحكم فورًا.', 'They will appear in the list and dashboard right away.')
+            }}
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="close()"
+          class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          [attr.aria-label]="i18n.t('إغلاق', 'Close')"
+        >
+          <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-5 space-y-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <!-- Arabic Name -->
+          <div class="space-y-1.5">
+            <label for="st-name" class="text-sm font-medium">
+              {{ i18n.t('اسم الطالب', 'Student name') }}
+            </label>
+            <input
+              id="st-name"
+              type="text"
+              formControlName="name"
+              maxlength="60"
+              [placeholder]="i18n.t('مثال: سارة الشامسي', 'e.g. سارة الشامسي')"
+              class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            @if (fieldError('name'); as err) {
+              <p class="text-xs text-destructive">{{ err }}</p>
+            }
+          </div>
+
+          <!-- English Name -->
+          <div class="space-y-1.5">
+            <label for="st-name-en" class="text-sm font-medium">
+              {{ i18n.t('الاسم بالإنجليزية (اختياري)', 'Name in English (optional)') }}
+            </label>
+            <input
+              id="st-name-en"
+              type="text"
+              dir="ltr"
+              formControlName="nameEn"
+              maxlength="60"
+              placeholder="Sara Al Shamsi"
+              class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            @if (fieldError('nameEn'); as err) {
+              <p class="text-xs text-destructive">{{ err }}</p>
+            }
+          </div>
+
+          <!-- Gender -->
+          <div class="space-y-1.5">
+            <span class="block text-sm font-medium">{{ i18n.t('النوع', 'Gender') }}</span>
+            <div class="grid grid-cols-2 gap-1 rounded-md border p-1">
+              <button
+                type="button"
+                (click)="setGender('m')"
+                [attr.aria-pressed]="form.controls.gender.value === 'm'"
+                class="rounded px-2 py-1.5 text-sm transition-colors"
+                [class.bg-primary]="form.controls.gender.value === 'm'"
+                [class.text-primary-foreground]="form.controls.gender.value === 'm'"
+                [class.text-muted-foreground]="form.controls.gender.value !== 'm'"
+                [class.hover:bg-accent]="form.controls.gender.value !== 'm'"
+              >
+                {{ i18n.t('طالب', 'Boy') }}
+              </button>
+              <button
+                type="button"
+                (click)="setGender('f')"
+                [attr.aria-pressed]="form.controls.gender.value === 'f'"
+                class="rounded px-2 py-1.5 text-sm transition-colors"
+                [class.bg-primary]="form.controls.gender.value === 'f'"
+                [class.text-primary-foreground]="form.controls.gender.value === 'f'"
+                [class.text-muted-foreground]="form.controls.gender.value !== 'f'"
+                [class.hover:bg-accent]="form.controls.gender.value !== 'f'"
+              >
+                {{ i18n.t('طالبة', 'Girl') }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Grade -->
+          <div class="space-y-1.5">
+            <label for="st-grade" class="text-sm font-medium">
+              {{ i18n.t('الصف', 'Grade') }}
+            </label>
+            <select
+              id="st-grade"
+              formControlName="grade"
+              class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              @for (g of grades; track g.value) {
+                <option [value]="g.value">
+                  {{ i18n.lang() === 'en' ? g.labelEn : g.label }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <!-- School -->
+          <div class="space-y-1.5">
+            <label for="st-school" class="text-sm font-medium">
+              {{ i18n.t('المدرسة', 'School') }}
+            </label>
+            <input
+              id="st-school"
+              type="text"
+              formControlName="school"
+              maxlength="80"
+              class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            @if (fieldError('school'); as err) {
+              <p class="text-xs text-destructive">{{ err }}</p>
+            }
+          </div>
+
+          <!-- Curriculum -->
+          <div class="space-y-1.5">
+            <label for="st-curr" class="text-sm font-medium">
+              {{ i18n.t('المنهج', 'Curriculum') }}
+            </label>
+            <select
+              id="st-curr"
+              formControlName="curriculum"
+              class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              @for (c of curricula; track c) {
+                <option [value]="c">{{ i18n.d(c) }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Emirate -->
+          <div class="space-y-1.5">
+            <label for="st-emirate" class="text-sm font-medium">
+              {{ i18n.t('الإمارة', 'Emirate') }}
+            </label>
+            <select
+              id="st-emirate"
+              formControlName="emirate"
+              class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              @for (e of emirates; track e) {
+                <option [value]="e">{{ i18n.d(e) }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Teaching Language -->
+          <div class="space-y-1.5">
+            <span class="block text-sm font-medium">
+              {{ i18n.t('لغة الشرح', 'Teaching language') }}
+            </span>
+            <div
+              class="grid grid-cols-3 gap-1 rounded-md border p-1"
+              role="radiogroup"
+              [attr.aria-label]="i18n.t('لغة الشرح', 'Teaching language')"
+            >
+              @for (l of teachLangs; track l.id) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="form.controls.teachLang.value === l.id"
+                  (click)="setTeachLang(l.id)"
+                  class="rounded px-1.5 py-1.5 text-xs whitespace-nowrap transition-colors sm:text-sm"
+                  [class.bg-primary]="form.controls.teachLang.value === l.id"
+                  [class.text-primary-foreground]="form.controls.teachLang.value === l.id"
+                  [class.text-muted-foreground]="form.controls.teachLang.value !== l.id"
+                  [class.hover:bg-accent]="form.controls.teachLang.value !== l.id"
+                >
+                  {{ i18n.lang() === 'en' ? l.en : l.ar }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Lesson Price -->
+          <div class="space-y-1.5">
+            <label for="st-rate" class="text-sm font-medium">
+              {{ i18n.t('سعر الحصة (ج.م)', 'Lesson price (EGP)') }}
+            </label>
+            <input
+              id="st-rate"
+              type="number"
+              inputmode="numeric"
+              min="100"
+              max="20000"
+              step="50"
+              formControlName="rate"
+              class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            @if (fieldError('rate'); as err) {
+              <p class="text-xs text-destructive">{{ err }}</p>
+            }
+          </div>
+
+          <!-- Subjects -->
+          <div class="space-y-1.5 sm:col-span-2">
+            <span class="block text-sm font-medium">{{ i18n.t('المواد', 'Subjects') }}</span>
+            <div class="flex flex-wrap gap-2">
+              @for (id of subjectIds; track id) {
+                @let on = hasSubject(id);
+                <button
+                  type="button"
+                  [attr.aria-pressed]="on"
+                  (click)="toggleSubject(id)"
+                  class="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors"
+                  [class.border-foreground]="on"
+                  [class.bg-accent]="on"
+                  [class.font-medium]="on"
+                  [class.text-muted-foreground]="!on"
+                  [class.hover:bg-accent]="!on"
+                >
+                  @if (on) {
+                    <svg lucideCheck class="size-3.5" [strokeWidth]="2"></svg>
+                  } @else {
+                    <span class="size-1.5 rounded-full" [class]="subjectsMeta[id].dot"></span>
+                  }
+                  {{ getSubjectLabel(id) }}
+                </button>
+              }
+            </div>
+            @if (subjectsError(); as err) {
+              <p class="text-xs text-destructive">{{ err }}</p>
+            }
+          </div>
+
+          <!-- Parent Name -->
+          <div class="space-y-1.5">
+            <label for="st-parent" class="text-sm font-medium">
+              {{ i18n.t('اسم ولي الأمر', "Parent's name") }}
+            </label>
+            <input
+              id="st-parent"
+              type="text"
+              formControlName="parentName"
+              maxlength="60"
+              class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            @if (fieldError('parentName'); as err) {
+              <p class="text-xs text-destructive">{{ err }}</p>
+            }
+          </div>
+
+          <!-- Parent Phone & Relation -->
+          <div class="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2">
+            <div class="space-y-1.5">
+              <label for="st-phone" class="text-sm font-medium">
+                {{ i18n.t('هاتف ولي الأمر', "Parent's phone") }}
+              </label>
+              <input
+                id="st-phone"
+                type="tel"
+                dir="ltr"
+                inputmode="tel"
+                formControlName="parentPhone"
+                maxlength="20"
+                placeholder="+971 50 123 4567"
+                class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              @if (fieldError('parentPhone'); as err) {
+                <p class="text-xs text-destructive">{{ err }}</p>
+              }
+            </div>
+            <div class="space-y-1.5">
+              <label for="st-rel" class="text-sm font-medium">
+                {{ i18n.t('الصلة', 'Relation') }}
+              </label>
+              <select
+                id="st-rel"
+                formControlName="parentRelation"
+                class="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                @for (rel of parentRelations; track rel) {
+                  <option [value]="rel">{{ i18n.d(rel) }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Lessons -->
+        <div class="space-y-2 rounded-lg border p-3" formArrayName="slots">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-medium">
+              {{ i18n.t('المواعيد الأسبوعية (بتوقيت الإمارات)', 'Weekly lessons (UAE time)') }}
+            </p>
+            @if (slotsArray.length < 3) {
+              <button
+                type="button"
+                (click)="addSlot()"
+                class="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors hover:bg-accent"
+              >
+                <svg lucidePlus class="size-3.5" [strokeWidth]="1.8"></svg>
+                {{ i18n.t('موعد', 'Lesson') }}
+              </button>
+            }
+          </div>
+
+          @for (slotGroup of slotsArray.controls; track $index) {
+            <div
+              [formGroupName]="$index"
+              class="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_6.5rem_1fr_auto]"
+            >
+              <select
+                formControlName="day"
+                [attr.aria-label]="i18n.t('اليوم', 'Day')"
+                class="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              >
+                @for (dow of days; track dow) {
+                  <option [value]="dow">{{ i18n.day(dow) }}</option>
+                }
+              </select>
+
+              <input
+                type="time"
+                dir="ltr"
+                step="900"
+                formControlName="time"
+                [attr.aria-label]="i18n.t('الوقت', 'Time')"
+                class="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              />
+
+              <select
+                formControlName="duration"
+                [attr.aria-label]="i18n.t('المدة', 'Duration')"
+                class="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              >
+                @for (dur of durations; track dur) {
+                  <option [value]="dur">{{ dur }} {{ i18n.t('د', 'min') }}</option>
+                }
+              </select>
+
+              <select
+                formControlName="subject"
+                [attr.aria-label]="i18n.t('المادة', 'Subject')"
+                class="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              >
+                @for (sub of availableSlotSubjects(); track sub) {
+                  <option [value]="sub">{{ getSubjectLabel(sub) }}</option>
+                }
+              </select>
+
+              @if (slotsArray.length > 1) {
+                <button
+                  type="button"
+                  (click)="removeSlot($index)"
+                  [attr.aria-label]="i18n.t('حذف الموعد', 'Remove lesson')"
+                  class="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+                >
+                  <svg lucideTrash2 class="size-4" [strokeWidth]="1.8"></svg>
+                </button>
+              } @else {
+                <span class="hidden sm:block sm:w-9"></span>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
+          <button
+            type="button"
+            (click)="close()"
+            class="inline-flex h-9 items-center justify-center rounded-md border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent"
+          >
+            {{ i18n.t('إغلاق', 'Cancel') }}
+          </button>
+          <button
+            type="submit"
+            class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            @if (isEditMode()) {
+              <svg lucideSave class="size-4" [strokeWidth]="1.8"></svg>
+              <span>{{ i18n.t('حفظ التعديلات', 'Save changes') }}</span>
+            } @else {
+              <svg lucideUserPlus class="size-4" [strokeWidth]="1.8"></svg>
+              <span>{{ i18n.t('حفظ الطالب', 'Save student') }}</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

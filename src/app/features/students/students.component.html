@@ -1,0 +1,263 @@
+<div>
+  <!-- Page Header -->
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-bold tracking-tight">{{ i18n.t('الطلاب', 'Students') }}</h1>
+      <p class="mt-1 text-sm text-muted-foreground">
+        {{
+          i18n.t(
+            allStudents().length + ' طالب وطالبة نشطون هذا الفصل',
+            allStudents().length + ' active students this term'
+          )
+        }}
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        (click)="openAddDialog()"
+        class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        <svg lucideUserPlus class="size-4" [strokeWidth]="1.8"></svg>
+        <span>{{ i18n.t('إضافة طالب', 'Add student') }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="mb-6 grid gap-2 md:grid-cols-[minmax(0,1fr)_11rem_11rem]">
+    <div class="relative flex-1">
+      <svg
+        lucideSearch
+        class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        [strokeWidth]="1.8"
+      ></svg>
+      <input
+        type="search"
+        [value]="searchQuery()"
+        (input)="setSearch($any($event.target).value)"
+        [placeholder]="
+          i18n.t('ابحثي بالاسم أو المدرسة أو ولي الأمر…', 'Search by name, school or parent…')
+        "
+        [attr.aria-label]="i18n.t('بحث', 'Search')"
+        class="flex h-9 w-full rounded-md border border-input bg-background ps-9 pe-3 text-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+    </div>
+
+    <select
+      [value]="selectedGrade() || 'all'"
+      (change)="setGrade($any($event.target).value)"
+      [attr.aria-label]="i18n.t('الصف', 'Grade')"
+      class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <option value="all">{{ i18n.t('كل الصفوف', 'All grades') }}</option>
+      @for (g of grades; track g.value) {
+        <option [value]="g.value">{{ i18n.lang() === 'en' ? g.labelEn : g.label }}</option>
+      }
+    </select>
+
+    <select
+      [value]="selectedTeachLang() || 'all'"
+      (change)="setTeachLang($any($event.target).value)"
+      [attr.aria-label]="i18n.t('لغة الشرح', 'Teaching language')"
+      class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <option value="all">{{ i18n.t('كل لغات الشرح', 'Any teaching language') }}</option>
+      @for (l of teachLangs; track l.id) {
+        <option [value]="l.id">{{ i18n.lang() === 'en' ? l.en : l.ar }}</option>
+      }
+    </select>
+
+    <!-- Subject Filter Chips -->
+    <div
+      class="flex gap-1.5 overflow-x-auto pb-1 md:col-span-3"
+      role="group"
+      [attr.aria-label]="i18n.t('المادة', 'Subject')"
+    >
+      <button
+        type="button"
+        (click)="setSubject(null)"
+        class="flex h-9 shrink-0 items-center gap-2 rounded-md border px-3 text-sm transition-colors"
+        [class.border-primary]="!selectedSubject()"
+        [class.bg-primary]="!selectedSubject()"
+        [class.text-primary-foreground]="!selectedSubject()"
+        [class.bg-background]="selectedSubject()"
+        [class.text-muted-foreground]="selectedSubject()"
+        [class.hover:bg-accent]="selectedSubject()"
+      >
+        {{ i18n.t('الكل', 'All') }}
+      </button>
+
+      @for (id of subjectIds; track id) {
+        @let active = selectedSubject() === id;
+        <button
+          type="button"
+          (click)="setSubject(id)"
+          [attr.aria-pressed]="active"
+          class="flex h-9 shrink-0 items-center gap-2 rounded-md border px-3 text-sm transition-colors"
+          [class.border-primary]="active"
+          [class.bg-primary]="active"
+          [class.text-primary-foreground]="active"
+          [class.bg-background]="!active"
+          [class.text-muted-foreground]="!active"
+          [class.hover:bg-accent]="!active"
+        >
+          <span class="size-1.5 rounded-full" [class]="subjectsMeta[id].dot"></span>
+          {{ getSubjectLabel(id) }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Students List / Empty States -->
+  @if (allStudents().length === 0) {
+    <div class="rounded-xl border border-dashed">
+      <div class="flex animate-rise flex-col items-center justify-center py-16 text-center">
+        <span class="mb-4 grid size-12 place-items-center rounded-xl border bg-background shadow-card">
+          <svg lucideUsers class="size-5" [strokeWidth]="1.6"></svg>
+        </span>
+        <h3 class="font-semibold">{{ i18n.t('لم تضيفي أي طالب بعد', 'No students yet') }}</h3>
+        <p class="mt-1 max-w-sm text-sm text-muted-foreground">
+          {{
+            i18n.t(
+              'أضيفي طلابك لتتابعي دروسهم وواجباتهم ومدفوعاتهم في مكان واحد.',
+              'Add your students to track lessons, homework and payments in one place.'
+            )
+          }}
+        </p>
+        <button
+          type="button"
+          (click)="openAddDialog()"
+          class="mt-4 inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          <svg lucideUserPlus class="size-4" [strokeWidth]="1.8"></svg>
+          <span>{{ i18n.t('إضافة أول طالب', 'Add your first student') }}</span>
+        </button>
+      </div>
+    </div>
+  } @else if (filteredStudents().length === 0) {
+    <div class="rounded-xl border border-dashed">
+      <div class="flex animate-rise flex-col items-center justify-center py-16 text-center">
+        <span class="mb-4 grid size-12 place-items-center rounded-xl border bg-background shadow-card">
+          <svg lucideSearch class="size-5" [strokeWidth]="1.6"></svg>
+        </span>
+        <h3 class="font-semibold">{{ i18n.t('لا يوجد طلاب مطابقون', 'No matching students') }}</h3>
+        <p class="mt-1 max-w-sm text-sm text-muted-foreground">
+          {{
+            i18n.t(
+              'جرّبي تغيير كلمات البحث أو إزالة عوامل التصفية.',
+              'Try different search words or clear the filters.'
+            )
+          }}
+        </p>
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="mt-4 inline-flex h-9 items-center justify-center gap-2 rounded-md border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent"
+        >
+          <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+          <span>{{ i18n.t('مسح التصفية', 'Clear filters') }}</span>
+        </button>
+      </div>
+    </div>
+  } @else {
+    @if (hasFilters()) {
+      <p class="mb-3 text-sm text-muted-foreground">
+        {{ filteredStudents().length }} {{ i18n.t('نتيجة', 'results') }}
+      </p>
+    }
+
+    <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 stagger">
+      @for (s of filteredStudents(); track s.id) {
+        @let name = getStudentName(s);
+        @let score = getLatestScore(s);
+        @let payStatus = getPaymentStatus(s.id);
+        <li>
+          <a
+            [routerLink]="['/students', s.id]"
+            class="group block h-full rounded-xl border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
+          >
+            <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+              <span
+                class="grid size-11 shrink-0 place-items-center rounded-full border bg-muted text-sm font-semibold text-foreground"
+              >
+                {{ getInitials(name) }}
+              </span>
+              <div class="min-w-0">
+                <p class="truncate font-semibold">{{ name }}</p>
+                <p class="truncate text-xs text-muted-foreground">{{ getStudentSubtitle(s) }}</p>
+              </div>
+              <svg
+                lucideChevronLeft
+                class="size-4 text-muted-foreground transition-transform group-hover:-translate-x-0.5 ltr:-scale-x-100"
+                [strokeWidth]="1.8"
+              ></svg>
+            </div>
+
+            <div class="mt-4 flex flex-wrap gap-1.5">
+              @for (sub of s.subjects; track sub) {
+                <span
+                  class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs font-medium"
+                >
+                  <span class="size-1.5 rounded-full" [class]="subjectsMeta[sub].dot"></span>
+                  {{ getSubjectLabel(sub) }}
+                </span>
+              }
+              @if (s.followUp) {
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-md border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning"
+                >
+                  {{ i18n.t('يحتاج متابعة', 'Follow up') }}
+                </span>
+              }
+              @if (s.since) {
+                <span
+                  class="inline-flex items-center rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground"
+                >
+                  {{ i18n.t('جديد', 'New') }}
+                </span>
+              }
+            </div>
+
+            <div class="mt-4">
+              <div class="mb-1.5 flex justify-between text-xs">
+                <span class="text-muted-foreground">{{ i18n.t('آخر متوسط', 'Latest average') }}</span>
+                <span class="font-semibold tabular-nums">{{ score ? score + '%' : '—' }}</span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  class="h-full rounded-full bg-primary transition-all duration-300"
+                  [style.width.%]="score"
+                ></div>
+              </div>
+            </div>
+
+            <div class="mt-4 flex items-center justify-between gap-2 border-t pt-3 text-xs">
+              <span class="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                <svg lucideCalendarClock class="size-3.5 shrink-0" [strokeWidth]="1.8"></svg>
+                <span class="truncate">{{ getNextLessonLabel(s.id) }}</span>
+              </span>
+              @if (payStatus) {
+                <span
+                  class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs font-medium text-foreground"
+                >
+                  <span
+                    class="size-1.5 shrink-0 rounded-full"
+                    [class]="getPaymentStatusDot(payStatus)"
+                  ></span>
+                  {{ getPaymentStatusLabel(payStatus) }}
+                </span>
+              }
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+
+  <app-student-form-dialog
+    [open]="addDialogOpen()"
+    (closed)="closeAddDialog()"
+    (saved)="onStudentCreated($event)"
+  />
+</div>

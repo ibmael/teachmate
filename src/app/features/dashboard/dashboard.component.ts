@@ -28,8 +28,7 @@ import {
   CURRENT_MONTH,
   DEFAULT_SETTINGS,
   NOW,
-  PAYMENTS,
-  STUDENTS,
+  buildPayments,
   latestScore,
   lessonsBetween,
   studentName,
@@ -48,6 +47,7 @@ import {
   type SubjectId,
   SUBJECTS,
 } from '../../core/models/tutor.model';
+import { StudentRepository } from '../../core/repositories/student.repository';
 import { I18nService } from '../../core/services/i18n.service';
 import { NoticeService } from '../../core/services/notice.service';
 
@@ -92,12 +92,15 @@ const LESSON_STATUS_META: Record<LessonStatus, { ar: string; en: string; dot: st
 })
 export class DashboardComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly studentRepo = inject(StudentRepository);
   private readonly noticeService = inject(NoticeService);
 
   protected readonly nowRef = NOW;
   protected readonly currentMonth = CURRENT_MONTH;
 
-  private readonly studentMap = new Map<string, Student>(STUDENTS.map((s) => [s.id, s]));
+  private readonly studentMap = computed(
+    () => new Map<string, Student>(this.studentRepo.students().map((s) => [s.id, s])),
+  );
 
   protected readonly teacherDisplayName = computed(() =>
     teacherName(DEFAULT_SETTINGS, this.i18n.lang()),
@@ -106,16 +109,18 @@ export class DashboardComponent {
     this.i18n.lang() === 'en' ? 'HE' : 'هغ',
   );
 
-  protected readonly todayLessons = computed(() => todaysLessons(STUDENTS));
-  protected readonly upcomingList = computed(() => upcomingLessons(5, STUDENTS));
-  protected readonly unpaidList = computed(() => unpaidBalances(PAYMENTS));
+  protected readonly todayLessons = computed(() => todaysLessons(this.studentRepo.students()));
+  protected readonly upcomingList = computed(() => upcomingLessons(5, this.studentRepo.students()));
+  protected readonly unpaidList = computed(() =>
+    unpaidBalances(buildPayments(this.studentRepo.students())),
+  );
   protected readonly followUpStudents = computed(() =>
-    STUDENTS.filter((s) => Boolean(s.followUp)),
+    this.studentRepo.students().filter((s) => Boolean(s.followUp)),
   );
 
   protected readonly weekLessons = computed(() => {
     const ws = weekStart(NOW);
-    return lessonsBetween(ws, ws + 7 * 86_400_000, STUDENTS);
+    return lessonsBetween(ws, ws + 7 * 86_400_000, this.studentRepo.students());
   });
 
   protected readonly todayDoneCount = computed(
@@ -131,7 +136,7 @@ export class DashboardComponent {
     this.unpaidList().reduce((acc, p) => acc + p.balance, 0),
   );
   protected readonly averageProgress = computed(() => {
-    const scored = STUDENTS.map(latestScore).filter((v) => v > 0);
+    const scored = this.studentRepo.students().map(latestScore).filter((v) => v > 0);
     if (!scored.length) return 0;
     return Math.round(scored.reduce((acc, v) => acc + v, 0) / scored.length);
   });
@@ -141,7 +146,7 @@ export class DashboardComponent {
   );
   protected readonly nextStudent = computed(() => {
     const next = this.nextLesson();
-    return next ? this.studentMap.get(next.studentId) : undefined;
+    return next ? this.studentMap().get(next.studentId) : undefined;
   });
 
   protected readonly countdownText = computed(() => {
@@ -158,7 +163,7 @@ export class DashboardComponent {
   });
 
   protected getStudent(id: string): Student | undefined {
-    return this.studentMap.get(id);
+    return this.studentMap().get(id);
   }
 
   protected getStudentName(s: Student): string {
