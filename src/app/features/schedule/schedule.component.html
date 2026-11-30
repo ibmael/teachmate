@@ -1,0 +1,401 @@
+<div>
+  <!-- ══ Page Header ══════════════════════════════════════════════ -->
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <h1 class="text-xl font-bold tracking-tight">
+        {{ i18n.t('الجدول الأسبوعي', 'Weekly schedule') }}
+      </h1>
+      <p class="mt-0.5 text-sm text-muted-foreground">
+        {{ i18n.t('جميع الأوقات بتوقيت الإمارات، مع توقيت مصر بجانبها', 'All times in UAE time, with Egypt time alongside') }}
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="showAddDialog.set(true)"
+      class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <svg lucideCalendarPlus class="size-4" [strokeWidth]="1.8"></svg>
+      {{ i18n.t('درس جديد', 'New lesson') }}
+    </button>
+  </div>
+
+  <!-- ══ Week nav + legend bar ════════════════════════════════════ -->
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <!-- Week navigation -->
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="prevWeek()"
+        class="inline-flex size-9 items-center justify-center rounded-md border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        [attr.aria-label]="i18n.t('الأسبوع السابق', 'Previous week')"
+      >
+        <!-- ChevronRight flipped in LTR = previous in RTL-first layout -->
+        <svg lucideChevronRight class="size-4 ltr:hidden" [strokeWidth]="1.8"></svg>
+        <svg lucideChevronLeft class="size-4 rtl:hidden" [strokeWidth]="1.8"></svg>
+      </button>
+
+      <p class="min-w-48 text-center text-sm font-semibold">{{ weekLabel() }}</p>
+
+      <button
+        type="button"
+        (click)="nextWeek()"
+        class="inline-flex size-9 items-center justify-center rounded-md border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        [attr.aria-label]="i18n.t('الأسبوع التالي', 'Next week')"
+      >
+        <svg lucideChevronLeft class="size-4 ltr:hidden" [strokeWidth]="1.8"></svg>
+        <svg lucideChevronRight class="size-4 rtl:hidden" [strokeWidth]="1.8"></svg>
+      </button>
+
+      @if (!isCurrentWeek()) {
+        <button
+          type="button"
+          (click)="goToToday()"
+          class="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          {{ i18n.t('هذا الأسبوع', 'This week') }}
+        </button>
+      }
+    </div>
+
+    <!-- Status + subject legend -->
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+      <span class="flex items-center gap-1.5">
+        <span class="size-2 rounded-full bg-success"></span>
+        {{ i18n.t('تم', 'Done') }} ({{ counts().done }})
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="size-2 rounded-full bg-muted-foreground"></span>
+        {{ i18n.t('قادم', 'Upcoming') }} ({{ counts().upcoming }})
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="size-2 rounded-full bg-destructive"></span>
+        {{ i18n.t('أُلغي', 'Canceled') }} ({{ counts().canceled }})
+      </span>
+      <span class="hidden h-4 w-px bg-border sm:block"></span>
+      @for (sid of SUBJECT_IDS; track sid) {
+        <span class="flex items-center gap-1.5">
+          <span class="size-2 rounded-sm" [class]="SUBJECTS[sid].dot"></span>
+          {{ subjectName(sid) }}
+        </span>
+      }
+    </div>
+  </div>
+
+  <!-- ══ Empty state ═══════════════════════════════════════════════ -->
+  @if (lessons().length === 0) {
+    <div class="rounded-xl border border-dashed py-16 text-center">
+      <svg lucideCalendarX2 class="mx-auto mb-3 size-10 text-muted-foreground/40" [strokeWidth]="1.3"></svg>
+      <p class="font-semibold">{{ i18n.t('لا توجد دروس في هذا الأسبوع', 'No lessons this week') }}</p>
+      <p class="mt-1 text-sm text-muted-foreground">
+        {{ i18n.t('أضف مواعيد للطلاب أو جدِّل درسًا منفردًا.', 'Add slots for students or schedule a one-off lesson.') }}
+      </p>
+      <button
+        type="button"
+        (click)="showAddDialog.set(true)"
+        class="mt-4 inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent"
+      >
+        <svg lucideCalendarPlus class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('جدولة درس', 'Schedule a lesson') }}
+      </button>
+    </div>
+  }
+
+  @if (lessons().length > 0) {
+    <!-- ══ Desktop/tablet: 7-day time grid (md+) ════════════════════ -->
+    <div class="hidden overflow-hidden rounded-xl border bg-card shadow-card md:block">
+      <!-- Day header row -->
+      <div class="grid border-b" style="grid-template-columns: 88px repeat(7, minmax(0, 1fr))">
+        <div class="flex flex-col items-center justify-center gap-0.5 px-2 py-3 text-[10.5px] text-muted-foreground">
+          <span>{{ i18n.t('الإمارات', 'UAE') }}</span>
+          <span class="text-muted-foreground/70">{{ i18n.t('مصر', 'Egypt') }}</span>
+        </div>
+        @for (day of weekDays(); track day) {
+          @let todayCol = isToday(day);
+          <div
+            class="border-s py-3 text-center"
+            [class.bg-accent]="todayCol"
+          >
+            <p class="text-xs text-muted-foreground">{{ fmtDow(day) }}</p>
+            <p
+              class="mx-auto mt-1 grid size-8 place-items-center rounded-full text-sm font-semibold"
+              [class.bg-primary]="todayCol"
+              [class.text-primary-foreground]="todayCol"
+            >
+              {{ fmtDayNum(day) }}
+            </p>
+          </div>
+        }
+      </div>
+
+      <!-- Time body -->
+      <div class="relative" style="grid-template-columns: 88px repeat(7, minmax(0, 1fr)); display: grid">
+        <!-- Hour labels column -->
+        <div>
+          @for (h of hours(); track h) {
+            <div
+              class="flex items-start justify-center gap-1.5 border-b border-dashed pt-1 text-[11px]"
+              [style.height.px]="ROW_H"
+            >
+              <span class="font-medium">{{ fmtHourForCol(h) }}</span>
+              <span class="text-muted-foreground/70">{{ fmtHourEgyptForCol(h) }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Day columns -->
+        @for (day of weekDays(); track day) {
+          @let todayCol = isToday(day);
+          <div
+            class="relative border-s"
+            [class.bg-accent\/40]="todayCol"
+          >
+            <!-- Hour grid lines -->
+            @for (h of hours(); track h) {
+              <div class="border-b border-dashed" [style.height.px]="ROW_H"></div>
+            }
+
+            <!-- Lesson blocks -->
+            @for (lesson of lessonsForDay(day); track lesson.id) {
+              <button
+                type="button"
+                class="lesson-block absolute inset-x-1 overflow-hidden rounded-md border border-s-4 bg-card px-2 py-1.5 text-start text-xs text-foreground shadow-card transition-all duration-200 hover:z-10 hover:-translate-y-px hover:shadow-lift focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring"
+                [class]="SUBJECTS[lesson.subject].edge"
+                [class.border-dashed]="lesson.status === 'canceled'"
+                [class.opacity-55]="lesson.status === 'canceled'"
+                [class.opacity-75]="lesson.status === 'done'"
+                [class.ring-2]="lesson.status === 'live'"
+                [class.ring-foreground]="lesson.status === 'live'"
+                [style.top.px]="lessonTop(lesson)"
+                [style.height.px]="lessonHeight(lesson)"
+                (click)="selectLesson(lesson)"
+              >
+                <span class="flex items-center gap-1 leading-tight">
+                  <svg
+                    [lucideIcon]="SUBJECT_ICONS[lesson.subject]"
+                    class="size-3 shrink-0"
+                    [class]="SUBJECTS[lesson.subject].text"
+                    [strokeWidth]="1.8"
+                  ></svg>
+                  <span
+                    class="truncate font-semibold"
+                    [class.line-through]="lesson.status === 'canceled'"
+                  >{{ studentNameFor(lesson.studentId) }}</span>
+                  @if (lesson.status === 'done') {
+                    <svg lucideCheck class="ms-auto size-3 shrink-0 text-success" [strokeWidth]="2.5"></svg>
+                  }
+                  @if (lesson.status === 'canceled') {
+                    <svg lucideX class="ms-auto size-3 shrink-0 text-destructive" [strokeWidth]="2.5"></svg>
+                  }
+                </span>
+                <span class="mt-0.5 block truncate text-[10.5px] text-muted-foreground">
+                  {{ fmtLessonTime(lesson) }} · {{ i18n.t('مصر', 'EG') }} {{ fmtLessonTimeEgypt(lesson) }}
+                </span>
+              </button>
+            }
+
+            <!-- "Now" indicator line (today column only) -->
+            @if (isCurrentWeek() && todayCol) {
+              <div
+                class="pointer-events-none absolute inset-x-0 z-10 flex items-center"
+                [style.top.px]="nowTop()"
+              >
+                <span class="size-2 -ms-1 animate-pulse rounded-full bg-destructive motion-reduce:animate-none"></span>
+                <span class="h-px flex-1 bg-destructive"></span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- ══ Mobile: day picker + agenda list (< md) ══════════════════ -->
+    <div class="md:hidden">
+      <!-- Day picker strip -->
+      <div class="mb-4 grid grid-cols-7 gap-1">
+        @for (day of weekDays(); track day; let i = $index) {
+          @let active = i === mobileDayIdx();
+          @let hasL = hasLessons(day);
+          <button
+            type="button"
+            (click)="mobileDayIdx.set(i)"
+            class="flex flex-col items-center gap-0.5 rounded-lg border py-2 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+            [class.border-primary]="active"
+            [class.bg-primary]="active"
+            [class.text-primary-foreground]="active"
+            [class.bg-card]="!active"
+            [class.text-muted-foreground]="!active"
+          >
+            <span>{{ fmtDowShort(day) }}</span>
+            <span
+              class="text-base font-semibold"
+              [class.text-foreground]="!active"
+            >{{ fmtDayNum(day) }}</span>
+            <span
+              class="size-1 rounded-full"
+              [class.bg-primary-foreground]="active && hasL"
+              [class.bg-primary]="!active && hasL"
+              [class.bg-transparent]="!hasL"
+            ></span>
+          </button>
+        }
+      </div>
+
+      <!-- Agenda list for selected day -->
+      @if (mobileDayLessons().length === 0) {
+        <div class="rounded-xl border border-dashed py-10 text-center">
+          <svg lucideCalendarX2 class="mx-auto mb-2 size-8 text-muted-foreground/40" [strokeWidth]="1.3"></svg>
+          <p class="text-sm text-muted-foreground">{{ i18n.t('لا توجد دروس في هذا اليوم', 'No lessons on this day') }}</p>
+        </div>
+      } @else {
+        <ul class="space-y-2 stagger">
+          @for (lesson of mobileDayLessons(); track lesson.id) {
+            <li>
+              <button
+                type="button"
+                class="grid w-full items-center gap-3 rounded-lg border border-s-4 bg-card p-4 text-start shadow-card transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring"
+                style="grid-template-columns: auto minmax(0,1fr) auto"
+                [class]="SUBJECTS[lesson.subject].edge"
+                [class.opacity-60]="lesson.status === 'canceled'"
+                (click)="selectLesson(lesson)"
+              >
+                <!-- Time -->
+                <div class="w-16 text-center">
+                  <p
+                    class="text-sm font-semibold tabular-nums"
+                    [class.line-through]="lesson.status === 'canceled'"
+                  >{{ fmtLessonTime(lesson) }}</p>
+                  <p class="text-[11px] text-muted-foreground">{{ i18n.t('مصر', 'EG') }} {{ fmtLessonTimeEgypt(lesson) }}</p>
+                </div>
+                <!-- Info -->
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">{{ studentNameFor(lesson.studentId) }}</p>
+                  <p class="truncate text-xs text-muted-foreground">
+                    {{ subjectName(lesson.subject) }} · {{ lesson.topic ? i18n.d(lesson.topic) : lesson.duration + ' ' + i18n.t('دقيقة', 'min') }}
+                  </p>
+                </div>
+                <!-- LessonStatusBadge (StatusPill) -->
+                <span
+                  class="inline-flex shrink-0 items-center gap-1.5 rounded-md border bg-background px-2 py-0.5 text-xs font-medium whitespace-nowrap text-foreground"
+                  [class.border-primary]="lesson.status === 'live'"
+                  [class.bg-primary]="lesson.status === 'live'"
+                  [class.text-primary-foreground]="lesson.status === 'live'"
+                >
+                  <span class="size-1.5 shrink-0 rounded-full" [class]="statusDotClass(lesson.status)"></span>
+                  {{ statusLabel(lesson.status) }}
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  <!-- ══ Lesson Detail Panel ════════════════════════════════════════ -->
+  @if (selectedLesson(); as lesson) {
+    <!-- Backdrop -->
+    <div
+      class="fixed inset-0 z-40 bg-background/60 backdrop-blur-xs"
+      (click)="closeDetail()"
+      role="presentation"
+    ></div>
+
+    <!-- Panel -->
+    <div
+      class="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-2xl border bg-popover p-5 shadow-lift animate-rise sm:inset-auto sm:end-5 sm:bottom-auto sm:top-20 sm:w-80"
+      role="dialog"
+      [attr.aria-label]="i18n.t('تفاصيل الدرس', 'Lesson details')"
+    >
+      <!-- Close -->
+      <button
+        type="button"
+        (click)="closeDetail()"
+        class="absolute end-3 top-3 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+        [attr.aria-label]="i18n.t('إغلاق', 'Close')"
+      >
+        <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+      </button>
+
+      <!-- Student + topic + LessonStatusBadge -->
+      <div class="flex items-start justify-between gap-2 pe-6">
+        <div class="min-w-0">
+          <p class="font-semibold">{{ studentNameFor(lesson.studentId) }}</p>
+          @if (lesson.topic) {
+            <p class="text-xs text-muted-foreground">{{ i18n.d(lesson.topic) }}</p>
+          }
+        </div>
+        <span
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-md border bg-background px-2 py-0.5 text-xs font-medium whitespace-nowrap text-foreground"
+          [class.border-primary]="lesson.status === 'live'"
+          [class.bg-primary]="lesson.status === 'live'"
+          [class.text-primary-foreground]="lesson.status === 'live'"
+        >
+          <span class="size-1.5 shrink-0 rounded-full" [class]="statusDotClass(lesson.status)"></span>
+          {{ statusLabel(lesson.status) }}
+        </span>
+      </div>
+
+      <!-- SubjectBadge -->
+      <span class="mt-2.5 inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-0.5 text-xs font-medium whitespace-nowrap">
+        <span class="size-1.5 rounded-full" [class]="SUBJECTS[lesson.subject].dot"></span>
+        {{ subjectName(lesson.subject) }}
+      </span>
+
+      <!-- UAE / Egypt times -->
+      <div class="mt-3 grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+        <div>
+          <p class="text-[11px] text-muted-foreground">{{ i18n.t('الإمارات', 'UAE') }}</p>
+          <p class="font-semibold tabular-nums">{{ fmtLessonTime(lesson) }}</p>
+        </div>
+        <div>
+          <p class="text-[11px] text-muted-foreground">{{ i18n.t('مصر', 'Egypt') }}</p>
+          <p class="font-semibold tabular-nums">{{ fmtLessonTimeEgypt(lesson) }}</p>
+        </div>
+      </div>
+
+      <!-- Day + duration -->
+      <p class="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <svg lucideClock class="size-3.5" [strokeWidth]="1.8"></svg>
+        {{ lesson.duration }} {{ i18n.t('دقيقة', 'min') }} · {{ fmtLessonDow(lesson) }}
+      </p>
+
+      <!-- Actions -->
+      <div class="mt-4 flex gap-2">
+        @if (canAction(lesson)) {
+          <button
+            type="button"
+            (click)="markDone(lesson)"
+            class="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            <svg lucideCheck class="size-4" [strokeWidth]="2"></svg>
+            {{ i18n.t('تم', 'Done') }}
+          </button>
+          <button
+            type="button"
+            (click)="cancelLesson(lesson)"
+            class="flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40"
+          >
+            <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+            {{ i18n.t('إلغاء', 'Cancel') }}
+          </button>
+        } @else {
+          <a
+            [routerLink]="['/students', lesson.studentId]"
+            (click)="closeDetail()"
+            class="flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors hover:bg-accent"
+          >
+            {{ i18n.t('ملف الطالب', 'Student profile') }}
+          </a>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ══ Add Lesson Dialog ══════════════════════════════════════════ -->
+  @if (showAddDialog()) {
+    <app-lesson-form-dialog
+      (close)="showAddDialog.set(false)"
+      (saved)="onLessonAdded()"
+    ></app-lesson-form-dialog>
+  }
+</div>

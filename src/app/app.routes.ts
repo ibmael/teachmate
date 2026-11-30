@@ -24,6 +24,11 @@ export const routes: Routes = [
             (m) => m.StudentDetailsComponent,
           ),
       },
+      {
+        path: 'schedule',
+        loadComponent: () =>
+          import('./features/schedule/schedule.component').then((m) => m.ScheduleComponent),
+      },
     ],
   },
   {

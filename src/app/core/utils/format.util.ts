@@ -20,6 +20,11 @@ export function dayName(dow: number, lang: Lang = 'ar'): string {
   return (lang === 'en' ? DAY_NAMES_EN[dow] : DAY_NAMES[dow]) ?? '';
 }
 
+export function dayShort(dow: number, lang: Lang = 'ar'): string {
+  if (lang === 'en') return dayName(dow, 'en').slice(0, 3);
+  return dayName(dow, 'ar').replace('ال', '').slice(0, 3);
+}
+
 export function monthName(m: number, lang: Lang = 'ar'): string {
   return (lang === 'en' ? MONTH_NAMES_EN[m] : MONTH_NAMES[m]) ?? '';
 }
@@ -116,4 +121,12 @@ export function hashString(s: string): number {
     h = (h * 31 + s.charCodeAt(i)) >>> 0;
   }
   return h;
+}
+
+/** "4 م" / "4 PM" — hour only, for calendar time axes. */
+export function fmtHour(ms: number, zone: TimeZoneId = 'uae', lang: Lang = 'ar'): string {
+  const d = zoned(ms, zone);
+  const h = d.getUTCHours();
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12} ${h < 12 ? (lang === 'en' ? 'AM' : 'ص') : (lang === 'en' ? 'PM' : 'م')}`;
 }

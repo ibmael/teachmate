@@ -391,7 +391,12 @@ export function weekStart(ms: number): number {
   return uaeTime(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow, 0);
 }
 
-export function lessonsBetween(from: number, to: number, students: readonly Student[]): Lesson[] {
+export function lessonsBetween(
+  from: number,
+  to: number,
+  students: readonly Student[],
+  nowMs: number = NOW,
+): Lesson[] {
   const out: Lesson[] = [];
   for (let t = from; t < to; t += DAY) {
     const d = zoned(t, 'uae');
@@ -406,10 +411,10 @@ export function lessonsBetween(from: number, to: number, students: readonly Stud
         const week = Math.floor(start / (7 * DAY));
         const topics = TOPICS[slot.subject];
         const topic = topics[(week + i + s.grade) % topics.length] ?? '';
-        let status: LessonStatus = end <= NOW ? 'done' : start <= NOW ? 'live' : 'upcoming';
+        let status: LessonStatus = end <= nowMs ? 'done' : start <= nowMs ? 'live' : 'upcoming';
         if (
           FORCED_CANCELED.has(id) ||
-          (!s.since && status === 'done' && dayKey(start) !== dayKey(NOW) && hashString(id) % 11 === 0)
+          (!s.since && status === 'done' && dayKey(start) !== dayKey(nowMs) && hashString(id) % 11 === 0)
         ) {
           status = 'canceled';
         }
@@ -420,7 +425,10 @@ export function lessonsBetween(from: number, to: number, students: readonly Stud
   return out.sort((a, b) => a.start - b.start);
 }
 
-export const todayStart = (): number => uaeTime(2026, 10, 29, 0);
+export const todayStart = (nowMs: number = NOW): number => {
+  const d = zoned(nowMs, 'uae');
+  return uaeTime(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0);
+};
 export const todaysLessons = (students: readonly Student[]): Lesson[] =>
   lessonsBetween(todayStart(), todayStart() + DAY, students);
 

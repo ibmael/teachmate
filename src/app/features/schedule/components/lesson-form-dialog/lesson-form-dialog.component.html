@@ -1,0 +1,152 @@
+<!-- Backdrop -->
+<div
+  class="fixed inset-0 z-50 flex items-end bg-background/70 backdrop-blur-xs sm:items-center"
+  (click)="close.emit()"
+  role="presentation"
+>
+  <!-- Dialog panel -->
+  <div
+    class="relative w-full rounded-t-2xl border bg-background p-6 shadow-lift animate-rise sm:mx-auto sm:max-w-md sm:rounded-2xl"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="i18n.t('إضافة درس جديد', 'Add new lesson')"
+  >
+    <!-- Header -->
+    <div class="mb-5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <svg lucideCalendarPlus class="size-5 text-primary" [strokeWidth]="1.8"></svg>
+        <h2 class="text-base font-semibold">{{ i18n.t('إضافة درس جديد', 'Add new lesson') }}</h2>
+      </div>
+      <button
+        type="button"
+        (click)="close.emit()"
+        class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+        [attr.aria-label]="i18n.t('إغلاق', 'Close')"
+      >
+        <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+      </button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4">
+
+      <!-- Student -->
+      <div class="space-y-1.5">
+        <label class="block text-sm font-medium" for="lf-student">
+          {{ i18n.t('الطالب', 'Student') }}
+          <span class="text-destructive ms-0.5" aria-hidden="true">*</span>
+        </label>
+        <select
+          id="lf-student"
+          formControlName="studentId"
+          (change)="onStudentChange()"
+          class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+          [class.border-destructive]="submitted() && f.studentId.invalid"
+        >
+          <option value="" disabled>{{ i18n.t('اختر طالبًا…', 'Select a student…') }}</option>
+          @for (s of students(); track s.id) {
+            <option [value]="s.id">{{ studentName(s.id) }}</option>
+          }
+        </select>
+        @if (submitted() && f.studentId.invalid) {
+          <p class="text-xs text-destructive">{{ i18n.t('اختر طالبًا', 'Please select a student') }}</p>
+        }
+      </div>
+
+      <!-- Subject -->
+      <div class="space-y-1.5">
+        <label class="block text-sm font-medium" for="lf-subject">
+          {{ i18n.t('المادة', 'Subject') }}
+          <span class="text-destructive ms-0.5" aria-hidden="true">*</span>
+        </label>
+        <select
+          id="lf-subject"
+          formControlName="subject"
+          class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+          [class.border-destructive]="submitted() && f.subject.invalid"
+        >
+          <option value="" disabled>{{ i18n.t('اختر مادة…', 'Select a subject…') }}</option>
+          @for (sid of availableSubjects(); track sid) {
+            <option [value]="sid">{{ subjectLabel(sid) }}</option>
+          }
+        </select>
+        @if (submitted() && f.subject.invalid) {
+          <p class="text-xs text-destructive">{{ i18n.t('اختر المادة', 'Please select a subject') }}</p>
+        }
+      </div>
+
+      <!-- Date + Time -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="lf-date">
+            {{ i18n.t('التاريخ', 'Date') }}
+            <span class="text-destructive ms-0.5" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="lf-date"
+            type="date"
+            formControlName="date"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && f.date.invalid"
+          />
+          @if (submitted() && f.date.invalid) {
+            <p class="text-xs text-destructive">{{ i18n.t('اختر تاريخًا', 'Required') }}</p>
+          }
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="lf-time">
+            {{ i18n.t('الوقت (إمارات)', 'Time (UAE)') }}
+            <span class="text-destructive ms-0.5" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="lf-time"
+            type="time"
+            formControlName="time"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && f.time.invalid"
+          />
+          @if (submitted() && f.time.invalid) {
+            <p class="text-xs text-destructive">{{ i18n.t('اختر وقتًا', 'Required') }}</p>
+          }
+        </div>
+      </div>
+
+      <!-- Duration -->
+      <div class="space-y-1.5">
+        <label class="block text-sm font-medium" for="lf-duration">
+          {{ i18n.t('المدة', 'Duration') }}
+        </label>
+        <select
+          id="lf-duration"
+          formControlName="duration"
+          class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          <option [value]="30">30 {{ i18n.t('دقيقة', 'min') }}</option>
+          <option [value]="45">45 {{ i18n.t('دقيقة', 'min') }}</option>
+          <option [value]="60">60 {{ i18n.t('دقيقة', 'min') }}</option>
+          <option [value]="75">75 {{ i18n.t('دقيقة', 'min') }}</option>
+          <option [value]="90">90 {{ i18n.t('دقيقة', 'min') }}</option>
+          <option [value]="120">120 {{ i18n.t('دقيقة', 'min') }}</option>
+        </select>
+      </div>
+
+      <!-- Footer buttons -->
+      <div class="flex gap-3 pt-2">
+        <button
+          type="button"
+          (click)="close.emit()"
+          class="flex-1 rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent"
+        >
+          {{ i18n.t('إلغاء', 'Cancel') }}
+        </button>
+        <button
+          type="submit"
+          class="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {{ i18n.t('إضافة الدرس', 'Add lesson') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,11 @@
+/* Lesson block absolute positioning — Tailwind can't generate dynamic top/height */
+.lesson-block {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+}
+
+/* Smooth hover elevation */
+.lesson-block:hover {
+  z-index: 10;
+}
