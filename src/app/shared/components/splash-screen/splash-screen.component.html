@@ -1,0 +1,40 @@
+<div
+  class="splash-overlay fixed inset-0 z-50 flex h-dvh w-full flex-col items-center justify-center overflow-hidden bg-background px-6 text-center text-foreground"
+  [class.splash-exiting]="exiting()"
+  role="status"
+  [attr.aria-label]="i18n.t('جارٍ التحميل', 'Loading')"
+>
+  <div class="flex max-w-sm flex-col items-center">
+    <!-- Brand Mark -->
+    <div
+      class="splash-logo grid size-16 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lift sm:size-[4.5rem]"
+      aria-hidden="true"
+    >
+      <svg lucideFlaskConical class="size-8 sm:size-9" [strokeWidth]="1.8"></svg>
+    </div>
+
+    <!-- Title & Bilingual Subtitle -->
+    <div class="splash-title mt-6 space-y-1">
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+        {{ i18n.t('مساعد المعلم', 'Teacher Assistant') }}
+      </h1>
+      @if (i18n.lang() === 'ar') {
+        <p class="text-xs font-medium tracking-wide text-muted-foreground" dir="ltr">
+          Teacher Assistant
+        </p>
+      }
+    </div>
+
+    <!-- Tagline -->
+    <p class="splash-subtitle mt-3 text-sm text-muted-foreground sm:text-base">
+      {{ i18n.t('تنظيم دروسك أصبح أسهل', 'Teaching made easier') }}
+    </p>
+
+    <!-- Subtle Loading Indicator -->
+    <div class="splash-loader mt-8 flex items-center gap-1.5" aria-hidden="true">
+      <span class="splash-dot size-1.5 rounded-full bg-primary/70"></span>
+      <span class="splash-dot splash-dot-2 size-1.5 rounded-full bg-primary/70"></span>
+      <span class="splash-dot splash-dot-3 size-1.5 rounded-full bg-primary/70"></span>
+    </div>
+  </div>
+</div>
