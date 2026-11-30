@@ -55,6 +55,17 @@ export interface Student {
   teachLang?: TeachLang;
 }
 
+export interface CreateLessonInput {
+  studentId: string;
+  subject: SubjectId;
+  /** UTC timestamp for lesson start (UAE wall-clock time encoded via uaeTime()). */
+  startMs: number;
+  /** Duration in minutes. */
+  duration: number;
+}
+
+export type UpdateLessonInput = Partial<CreateLessonInput> & { status?: LessonStatus };
+
 export type CreateStudentInput = Omit<
   Student,
   'id' | 'startedAt' | 'weakPoints' | 'strengths' | 'progress' | 'attendance' | 'since'
@@ -118,13 +129,13 @@ export const TEACHER_TITLE: Record<Lang, string> = {
 
 export const SUBJECTS: Record<
   SubjectId,
-  { id: SubjectId; name: string; nameEn: string; dot: string }
+  { id: SubjectId; name: string; nameEn: string; dot: string; edge: string; text: string }
 > = {
-  chemistry: { id: 'chemistry', name: 'الكيمياء', nameEn: 'Chemistry', dot: 'bg-chem' },
-  physics: { id: 'physics', name: 'الفيزياء', nameEn: 'Physics', dot: 'bg-phys' },
-  biology: { id: 'biology', name: 'الأحياء', nameEn: 'Biology', dot: 'bg-bio' },
-  geology: { id: 'geology', name: 'الجيولوجيا', nameEn: 'Geology', dot: 'bg-geo' },
-  science: { id: 'science', name: 'العلوم', nameEn: 'Science', dot: 'bg-sci' },
+  chemistry: { id: 'chemistry', name: 'الكيمياء', nameEn: 'Chemistry', dot: 'bg-chem', edge: 'border-s-chem', text: 'text-chem' },
+  physics: { id: 'physics', name: 'الفيزياء', nameEn: 'Physics', dot: 'bg-phys', edge: 'border-s-phys', text: 'text-phys' },
+  biology: { id: 'biology', name: 'الأحياء', nameEn: 'Biology', dot: 'bg-bio', edge: 'border-s-bio', text: 'text-bio' },
+  geology: { id: 'geology', name: 'الجيولوجيا', nameEn: 'Geology', dot: 'bg-geo', edge: 'border-s-geo', text: 'text-geo' },
+  science: { id: 'science', name: 'العلوم', nameEn: 'Science', dot: 'bg-sci', edge: 'border-s-sci', text: 'text-sci' },
 };
 
 export const SUBJECT_IDS: SubjectId[] = ['science', 'chemistry', 'physics', 'biology', 'geology'];

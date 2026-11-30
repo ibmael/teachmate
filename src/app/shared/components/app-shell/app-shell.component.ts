@@ -91,6 +91,7 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الجدول',
         shortEn: 'Schedule',
         icon: LucideCalendarDays.icon,
+        implemented: true,
       },
     ],
   },
@@ -190,6 +191,9 @@ export class AppShellComponent {
     const url = this.currentUrl();
     if (url.startsWith('/students')) {
       return this.i18n.t('الطلاب', 'Students');
+    }
+    if (url.startsWith('/schedule')) {
+      return this.i18n.t('الجدول الأسبوعي', 'Weekly schedule');
     }
     return this.i18n.t('لوحة التحكم', 'Dashboard');
   });
