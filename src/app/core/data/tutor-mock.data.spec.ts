@@ -37,9 +37,11 @@ describe('sample data reference dates', () => {
 describe('buildPayments', () => {
   const payments = buildPayments(INITIAL_STUDENTS);
 
-  it('covers the current month and the two before it', () => {
+  it('covers the current month and the five before it', () => {
     const months = [...new Set(payments.map((p) => p.month))].sort();
-    expect(months).toEqual([monthBack(2), monthBack(1), CURRENT_MONTH].sort());
+    expect(months).toEqual(
+      [monthBack(5), monthBack(4), monthBack(3), monthBack(2), monthBack(1), CURRENT_MONTH].sort(),
+    );
   });
 
   it('gives every payment a positive amount and a due date', () => {

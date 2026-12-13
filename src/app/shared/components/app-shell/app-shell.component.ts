@@ -139,6 +139,7 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'التقارير',
         shortEn: 'Reports',
         icon: LucideFileBarChart.icon,
+        implemented: true,
       },
       {
         to: '/settings',
@@ -201,6 +202,9 @@ export class AppShellComponent {
     }
     if (url.startsWith('/payments')) {
       return this.i18n.t('المدفوعات', 'Payments');
+    }
+    if (url.startsWith('/reports')) {
+      return this.i18n.t('التقارير الشهرية', 'Monthly reports');
     }
     return this.i18n.t('لوحة التحكم', 'Dashboard');
   });
