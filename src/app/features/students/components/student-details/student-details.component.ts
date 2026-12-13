@@ -26,7 +26,7 @@ import {
 } from '@lucide/angular';
 
 import {
-  buildPayments,
+  CURRENT_MONTH,
   gradeLabel,
   homeworkCounts,
   homeworkForStudent,
@@ -46,6 +46,9 @@ import {
   type Student,
   type SubjectId,
 } from '../../../../core/models/tutor.model';
+import { availableMonths, derivedPayment } from '../../../../core/data/payments.util';
+import { PaymentRepository } from '../../../../core/repositories/payment.repository';
+import { SettingsRepository } from '../../../../core/repositories/settings.repository';
 import { StudentRepository } from '../../../../core/repositories/student.repository';
 import { I18nService } from '../../../../core/services/i18n.service';
 import { NoticeService } from '../../../../core/services/notice.service';
@@ -95,6 +98,8 @@ const PAY_STATUS_META: Record<PaymentStatus, { ar: string; en: string; dot: stri
 })
 export class StudentDetailsComponent {
   private readonly studentRepo = inject(StudentRepository);
+  private readonly paymentRepo = inject(PaymentRepository);
+  private readonly settingsRepo = inject(SettingsRepository);
   private readonly router = inject(Router);
   private readonly noticeService = inject(NoticeService);
   protected readonly i18n = inject(I18nService);
@@ -134,7 +139,14 @@ export class StudentDetailsComponent {
   protected readonly payments = computed(() => {
     const s = this.student();
     if (!s) return [];
-    return buildPayments([s]).reverse();
+    const stored = this.paymentRepo.getAll().filter((p) => p.studentId === s.id);
+    return availableMonths(stored, CURRENT_MONTH)
+      .slice(0, 3)
+      .map(
+        (month) =>
+          stored.find((p) => p.month === month) ??
+          derivedPayment(s, month, this.settingsRepo.settings()),
+      );
   });
 
   protected readonly progressBars = computed(() => {

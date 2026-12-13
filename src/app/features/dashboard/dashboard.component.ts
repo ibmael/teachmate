@@ -26,8 +26,6 @@ import {
 
 import {
   CURRENT_MONTH,
-  DEFAULT_SETTINGS,
-  buildPayments,
   latestScore,
   studentName,
   subjectName,
@@ -44,7 +42,11 @@ import {
   type SubjectId,
   SUBJECTS,
 } from '../../core/models/tutor.model';
+import { monthPayments } from '../../core/data/payments.util';
+import { initialsOf } from '../../core/utils/name.util';
 import { LessonRepository } from '../../core/repositories/lesson.repository';
+import { PaymentRepository } from '../../core/repositories/payment.repository';
+import { SettingsRepository } from '../../core/repositories/settings.repository';
 import { StudentRepository } from '../../core/repositories/student.repository';
 import { ClockService } from '../../core/services/clock.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -95,6 +97,8 @@ export class DashboardComponent {
   private readonly lessonRepo = inject(LessonRepository);
   private readonly studentRepo = inject(StudentRepository);
   private readonly noticeService = inject(NoticeService);
+  private readonly paymentRepo = inject(PaymentRepository);
+  private readonly settingsRepo = inject(SettingsRepository);
 
   protected readonly nowRef = this.clock.now;
   protected readonly currentMonth = CURRENT_MONTH;
@@ -104,10 +108,10 @@ export class DashboardComponent {
   );
 
   protected readonly teacherDisplayName = computed(() =>
-    teacherName(DEFAULT_SETTINGS, this.i18n.lang()),
+    teacherName(this.settingsRepo.settings(), this.i18n.lang()),
   );
   protected readonly teacherInitials = computed(() =>
-    this.i18n.lang() === 'en' ? 'HE' : 'هغ',
+    initialsOf(this.teacherDisplayName()),
   );
 
   protected readonly todayLessons = computed(() => {
@@ -122,7 +126,15 @@ export class DashboardComponent {
       .slice(0, 5);
   });
   protected readonly unpaidList = computed(() =>
-    unpaidBalances(buildPayments(this.studentRepo.students())),
+    unpaidBalances(
+      monthPayments(
+        this.studentRepo.students(),
+        this.paymentRepo.getAll(),
+        CURRENT_MONTH,
+        this.settingsRepo.settings(),
+        this.clock.now(),
+      ),
+    ),
   );
   protected readonly followUpStudents = computed(() =>
     this.studentRepo.students().filter((s) => Boolean(s.followUp)),
@@ -232,8 +244,8 @@ export class DashboardComponent {
         `Reminder sent to ${parentName}`,
       ),
       this.i18n.t(
-        `عبر واتساب من ${DEFAULT_SETTINGS.whatsapp} (نموذج تجريبي)`,
-        `Via WhatsApp from ${DEFAULT_SETTINGS.whatsapp} (prototype)`,
+        `عبر واتساب من ${this.settingsRepo.settings().whatsapp} (نموذج تجريبي)`,
+        `Via WhatsApp from ${this.settingsRepo.settings().whatsapp} (prototype)`,
       ),
     );
   }

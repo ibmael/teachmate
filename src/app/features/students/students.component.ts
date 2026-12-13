@@ -13,7 +13,6 @@ import { map } from 'rxjs';
 
 import {
   CURRENT_MONTH,
-  buildPayments,
   gradeLabel,
   latestScore,
   lessonsBetween,
@@ -33,6 +32,9 @@ import {
   type SubjectId,
   type TeachLang,
 } from '../../core/models/tutor.model';
+import { monthPayments } from '../../core/data/payments.util';
+import { PaymentRepository } from '../../core/repositories/payment.repository';
+import { SettingsRepository } from '../../core/repositories/settings.repository';
 import { StudentRepository } from '../../core/repositories/student.repository';
 import { I18nService } from '../../core/services/i18n.service';
 import { zoned } from '../../core/utils/format.util';
@@ -63,6 +65,8 @@ const PAY_STATUS_META: Record<PaymentStatus, { ar: string; en: string; dot: stri
 })
 export class StudentsComponent {
   private readonly studentRepo = inject(StudentRepository);
+  private readonly paymentRepo = inject(PaymentRepository);
+  private readonly settingsRepo = inject(SettingsRepository);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly i18n = inject(I18nService);
@@ -140,7 +144,12 @@ export class StudentsComponent {
   );
 
   private readonly currentMonthPayments = computed(() =>
-    buildPayments(this.allStudents()).filter((p) => p.month === CURRENT_MONTH),
+    monthPayments(
+      this.allStudents(),
+      this.paymentRepo.getAll(),
+      CURRENT_MONTH,
+      this.settingsRepo.settings(),
+    ),
   );
 
   protected setSearch(value: string): void {

@@ -9,4 +9,6 @@ export abstract class StudentRepository {
   abstract create(input: CreateStudentInput): Student;
   abstract update(id: string, input: UpdateStudentInput): Student | undefined;
   abstract delete(id: string): boolean;
+  /** Restores the seeded sample students, used by the reset action in settings. */
+  abstract reset(): void;
 }

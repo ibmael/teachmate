@@ -2,13 +2,13 @@ import { TestBed } from '@angular/core/testing';
 
 import { INITIAL_STUDENTS, todayStart, weekStart } from '../data/tutor-mock.data';
 import { LessonRepository } from './lesson.repository';
-import { MockLessonRepository } from './mock-lesson.repository';
+import { LocalLessonRepository } from './local-lesson.repository';
 import { StudentRepository } from './student.repository';
-import { MockStudentRepository } from './mock-student.repository';
+import { LocalStudentRepository } from './local-student.repository';
 
 const DAY = 86_400_000;
 
-describe('MockLessonRepository', () => {
+describe('LocalLessonRepository', () => {
   let lessons: LessonRepository;
   let students: StudentRepository;
   let from: number;
@@ -17,10 +17,11 @@ describe('MockLessonRepository', () => {
   const slots = INITIAL_STUDENTS.reduce((n, s) => n + s.slots.length, 0);
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        { provide: StudentRepository, useClass: MockStudentRepository },
-        { provide: LessonRepository, useClass: MockLessonRepository },
+        { provide: StudentRepository, useClass: LocalStudentRepository },
+        { provide: LessonRepository, useClass: LocalLessonRepository },
       ],
     });
     lessons = TestBed.inject(LessonRepository);
