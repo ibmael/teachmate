@@ -1,4 +1,4 @@
-import type { Lang } from '../utils/format.util';
+import { recentMonthIndexes, type Lang } from '../utils/format.util';
 
 export type SubjectId = 'science' | 'chemistry' | 'physics' | 'biology' | 'geology';
 export type Grade = 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
@@ -179,4 +179,5 @@ export const EMIRATES = [
 
 export const PARENT_RELATIONS = ['الأب', 'الأم', 'ولي الأمر'] as const;
 
-export const PROGRESS_MONTH_INDEXES = [5, 6, 7, 8, 9, 10] as const;
+/** Month numbers (0-11) for the six months on the progress chart, oldest first. */
+export const PROGRESS_MONTH_INDEXES: readonly number[] = recentMonthIndexes(6);

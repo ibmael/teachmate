@@ -24,13 +24,12 @@ export class MockLessonRepository extends LessonRepository {
   private readonly studentRepo = inject(StudentRepository);
   private readonly clock = inject(ClockService);
 
-  /** IDs whose status is overridden (cancelled by teacher or marked done). */
-  private readonly statusOverrides = signal(new Map<string, LessonStatus>([
-    // Pre-seeded cancellations from the reference data
-    ['sultan-2026-11-26-1', 'canceled'],
-    ['rashid-2026-11-17-0', 'canceled'],
-    ['aisha-2026-12-02-1', 'canceled'],
-  ]));
+  /**
+   * IDs whose status is overridden from the UI. Seeded cancellations live in the
+   * sample data (see forcedCanceled()), so they follow the current week instead
+   * of a date frozen in the source.
+   */
+  private readonly statusOverrides = signal(new Map<string, LessonStatus>());
 
   /** One-off lessons added via the Add Lesson form. */
   private readonly oneOffLessons = signal<readonly Lesson[]>([]);
