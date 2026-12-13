@@ -7,6 +7,7 @@ import {
   fmtClock,
   fmtDate,
   fmtDayDate,
+  fmtDayDateYear,
   fmtMoney,
   fmtMonthKey,
   fmtNumber,
@@ -66,6 +67,10 @@ export class I18nService {
 
   dayDate(ms: number): string {
     return fmtDayDate(ms, this.lang());
+  }
+
+  dayDateYear(ms: number): string {
+    return fmtDayDateYear(ms, this.lang());
   }
 
   date(ms: number, withYear = false): string {

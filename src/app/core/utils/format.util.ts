@@ -124,6 +124,28 @@ export function hashString(s: string): number {
 }
 
 /** "4 م" / "4 PM" — hour only, for calendar time axes. */
+/** Month numbers (0-11) for the last `n` months ending with the current one, oldest first. */
+export function recentMonthIndexes(n: number, nowMs: number = Date.now()): number[] {
+  const d = zoned(nowMs, 'uae');
+  const out: number[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const total = d.getUTCFullYear() * 12 + d.getUTCMonth() - i;
+    out.push(((total % 12) + 12) % 12);
+  }
+  return out;
+}
+
+/** A wall-clock time of day, for labels that only need an hour and a minute. */
+export function timeOfDay(hour: number, minute = 0): number {
+  return Date.UTC(2000, 0, 1, hour - UAE_OFFSET_H, minute);
+}
+
+/** "الأحد 13 ديسمبر 2026" — weekday, date and year in UAE time. */
+export function fmtDayDateYear(ms: number, lang: Lang = 'ar'): string {
+  const d = zoned(ms, 'uae');
+  return `${fmtDayDate(ms, lang)} ${d.getUTCFullYear()}`;
+}
+
 export function fmtHour(ms: number, zone: TimeZoneId = 'uae', lang: Lang = 'ar'): string {
   const d = zoned(ms, zone);
   const h = d.getUTCHours();

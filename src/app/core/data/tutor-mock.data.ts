@@ -30,10 +30,27 @@ export const DEFAULT_SETTINGS: Settings = {
   rates: {},
 };
 
-/** Fixed reference "now" for mock schedule/payment data: Sunday 29 Nov 2026, 5:10 PM UAE time. */
-export const NOW = uaeTime(2026, 10, 29, 17, 10);
-export const CURRENT_MONTH = '2026-11';
+/**
+ * Reference "now" for the sample data. Read once when the app boots, so a fresh
+ * load always shows the current week and the current billing month instead of a
+ * date frozen into the source.
+ */
+export const NOW = Date.now();
+export const CURRENT_MONTH = monthKeyOf(NOW);
 const DAY = 86_400_000;
+
+/** Month key `n` months before NOW. Negative values look forward. */
+function monthKeyBack(n: number): string {
+  const d = zoned(NOW, 'uae');
+  const total = d.getUTCFullYear() * 12 + d.getUTCMonth() - n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
+/** A day inside a `YYYY-MM` month key, at a UAE wall-clock hour. */
+function monthDay(key: string, day: number, hour = 12): number {
+  const [y, m] = key.split('-').map(Number);
+  return uaeTime(y ?? 0, (m ?? 1) - 1, day, hour);
+}
 
 export const TOPICS: Record<SubjectId, string[]> = {
   chemistry: [
@@ -383,7 +400,13 @@ export const latestScore = (s: Student): number =>
 export const lessonRate = (s: Pick<Student, 'id' | 'rate'>, settings: Settings): number =>
   settings.rates[s.id] ?? s.rate;
 
-const FORCED_CANCELED = new Set(['sultan-2026-11-26-1', 'rashid-2026-11-17-0', 'aisha-2026-12-02-1']);
+/** A few seeded cancellations, anchored to the current week so they stay visible. */
+function forcedCanceled(): Set<string> {
+  const today = todayStart();
+  const at = (studentId: string, dayOffset: number, slotIndex: number): string =>
+    `${studentId}-${dayKey(today + dayOffset * DAY)}-${slotIndex}`;
+  return new Set([at('sultan', -3, 1), at('rashid', -12, 0), at('aisha', 2, 1)]);
+}
 
 export function weekStart(ms: number): number {
   const d = zoned(ms, 'uae');
@@ -398,6 +421,7 @@ export function lessonsBetween(
   nowMs: number = NOW,
 ): Lesson[] {
   const out: Lesson[] = [];
+  const canceled = forcedCanceled();
   for (let t = from; t < to; t += DAY) {
     const d = zoned(t, 'uae');
     const dow = d.getUTCDay();
@@ -413,7 +437,7 @@ export function lessonsBetween(
         const topic = topics[(week + i + s.grade) % topics.length] ?? '';
         let status: LessonStatus = end <= nowMs ? 'done' : start <= nowMs ? 'live' : 'upcoming';
         if (
-          FORCED_CANCELED.has(id) ||
+          canceled.has(id) ||
           (!s.since && status === 'done' && dayKey(start) !== dayKey(nowMs) && hashString(id) % 11 === 0)
         ) {
           status = 'canceled';
@@ -527,15 +551,14 @@ const PAY_METHODS: { id: PayMethod; ar: string; en: string }[] = [
 export const methodLabel = (m: string, lang: Lang): string =>
   PAY_METHODS.find((x) => x.id === m)?.[lang] ?? m;
 
-const PAYMENT_MONTHS = ['2026-09', '2026-10', '2026-11'];
-const DUE_MS: Record<string, number> = {
-  '2026-09': uaeTime(2026, 8, 25, 12),
-  '2026-10': uaeTime(2026, 9, 25, 12),
-  '2026-11': uaeTime(2026, 10, 25, 12),
-};
-const NEXT_DUE = uaeTime(2026, 11, 1, 12);
+/** The three billing months in the demo: the current month and the two before it. */
+const PAYMENT_MONTHS = [monthKeyBack(2), monthKeyBack(1), CURRENT_MONTH];
+const DUE_MS: Record<string, number> = Object.fromEntries(
+  PAYMENT_MONTHS.map((month) => [month, monthDay(month, 25)]),
+);
+const NEXT_DUE = monthDay(monthKeyBack(-1), 1);
 
-const NOV_STATUS: Record<string, PaymentStatus> = {
+const CURRENT_STATUS: Record<string, PaymentStatus> = {
   hamdan: 'paid',
   maryam: 'paid',
   sultan: 'overdue',
@@ -562,8 +585,8 @@ export function buildPayments(
         : s.slots.length * 4 - (hashString(s.id + month) % 2);
       const amount = lessons * rate;
       let base: PaymentStatus = s.since ? 'pending' : 'paid';
-      if (!s.since && month === '2026-11') base = NOV_STATUS[s.id] ?? 'paid';
-      if (month === '2026-10' && s.id === 'rashid') base = 'overdue';
+      if (!s.since && month === CURRENT_MONTH) base = CURRENT_STATUS[s.id] ?? 'paid';
+      if (month === PAYMENT_MONTHS[1] && s.id === 'rashid') base = 'overdue';
       const paid = base === 'paid' ? amount : base === 'partial' ? Math.round(amount / 2) : 0;
       const status: PaymentStatus = paid >= amount ? 'paid' : paid > 0 ? 'partial' : base;
       const p: Payment = {
@@ -577,7 +600,7 @@ export function buildPayments(
         dueMs: base === 'pending' ? NEXT_DUE : (DUE_MS[month] ?? NEXT_DUE),
       };
       if (paid > 0) {
-        p.paidOnMs = uaeTime(2026, 8 + mi, 18 + (hashString(s.id) % 8), 12);
+        p.paidOnMs = monthDay(PAYMENT_MONTHS[mi] ?? CURRENT_MONTH, 18 + (hashString(s.id) % 8));
         p.method = METHOD_IDS[hashString(s.id + month) % METHOD_IDS.length] ?? 'instapay';
       }
       return [p];

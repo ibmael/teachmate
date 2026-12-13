@@ -49,7 +49,7 @@ import {
 import { StudentRepository } from '../../../../core/repositories/student.repository';
 import { I18nService } from '../../../../core/services/i18n.service';
 import { NoticeService } from '../../../../core/services/notice.service';
-import { monthName, uaeTime } from '../../../../core/utils/format.util';
+import { monthName, timeOfDay } from '../../../../core/utils/format.util';
 import { StudentFormDialogComponent } from '../student-form-dialog/student-form-dialog.component';
 
 type ProfileTab = 'notes' | 'homework' | 'payments';
@@ -231,7 +231,7 @@ export class StudentDetailsComponent {
     return s.slots
       .map(
         (sl) =>
-          `${this.i18n.day(sl.day)} ${this.i18n.time(uaeTime(2026, 10, 1, sl.hour, sl.minute))}`,
+          `${this.i18n.day(sl.day)} ${this.i18n.time(timeOfDay(sl.hour, sl.minute))}`,
       )
       .join(' · ');
   }
