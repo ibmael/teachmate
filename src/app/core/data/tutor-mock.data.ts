@@ -552,8 +552,8 @@ export const PAY_METHODS: { id: PayMethod; ar: string; en: string }[] = [
 export const methodLabel = (m: string, lang: Lang): string =>
   PAY_METHODS.find((x) => x.id === m)?.[lang] ?? m;
 
-/** The three billing months in the demo: the current month and the two before it. */
-const PAYMENT_MONTHS = [monthKeyBack(2), monthKeyBack(1), CURRENT_MONTH];
+/** Six billing months of history, ending with the current one. */
+const PAYMENT_MONTHS = Array.from({ length: 6 }, (_, i) => monthKeyBack(5 - i));
 const DUE_MS: Record<string, number> = Object.fromEntries(
   PAYMENT_MONTHS.map((month) => [month, monthDay(month, 25)]),
 );
