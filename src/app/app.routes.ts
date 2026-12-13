@@ -44,6 +44,16 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/settings/settings.component').then((m) => m.SettingsComponent),
       },
+      {
+        path: 'question-bank',
+        loadComponent: () =>
+          import('./features/questions/questions.component').then((m) => m.QuestionsComponent),
+      },
+      {
+        path: 'worksheets',
+        loadComponent: () =>
+          import('./features/worksheets/worksheets.component').then((m) => m.WorksheetsComponent),
+      },
     ],
   },
   {

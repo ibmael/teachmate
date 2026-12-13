@@ -1,0 +1,236 @@
+<div>
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between print:hidden">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-bold tracking-tight">{{ i18n.t('مولّد أوراق العمل', 'Worksheet generator') }}</h1>
+      <p class="mt-1 text-sm text-muted-foreground">
+        {{ i18n.t('ورقة من بنك الأسئلة: اختار المادة والصف والمستوى والعدد', 'A sheet from the question bank: pick the subject, grade, level and count') }}
+      </p>
+    </div>
+    @if (generated()) {
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          (click)="print()"
+          class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          <svg lucidePrinter class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('طباعة', 'Print') }}
+        </button>
+        <button
+          type="button"
+          (click)="clear()"
+          class="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm transition-colors hover:bg-accent"
+        >
+          <svg lucideRotateCcw class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('ورقة تانية', 'Another sheet') }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+    <!-- Builder -->
+    <form
+      [formGroup]="form"
+      (ngSubmit)="generate()"
+      novalidate
+      class="h-fit space-y-4 rounded-xl border bg-card p-4 shadow-card print:hidden"
+    >
+      <div class="space-y-1.5">
+        <label class="block text-sm font-medium" for="ws-title">{{ i18n.t('عنوان الورقة', 'Sheet title') }}</label>
+        <input
+          id="ws-title"
+          formControlName="title"
+          [placeholder]="i18n.t('ورقة عمل — الكيمياء', 'Worksheet — Chemistry')"
+          class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-sm font-medium" for="ws-subject">{{ i18n.t('المادة', 'Subject') }}</label>
+        <select
+          id="ws-subject"
+          formControlName="subject"
+          class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          @for (s of subjects; track s) {
+            <option [value]="s">{{ subjectLabel(s) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="ws-grade">{{ i18n.t('الصف', 'Grade') }}</label>
+          <select
+            id="ws-grade"
+            formControlName="grade"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            @for (g of grades; track g.value) {
+              <option [value]="g.value">{{ i18n.lang() === 'en' ? g.labelEn : g.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="ws-count">{{ i18n.t('عدد الأسئلة', 'Questions') }}</label>
+          <input
+            id="ws-count"
+            type="number"
+            min="1"
+            max="30"
+            formControlName="count"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && form.controls.count.invalid"
+          />
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-sm font-medium" for="ws-difficulty">{{ i18n.t('المستوى', 'Level') }}</label>
+        <select
+          id="ws-difficulty"
+          formControlName="difficulty"
+          class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          <option value="any">{{ i18n.t('أي مستوى', 'Any level') }}</option>
+          @for (d of difficulties; track d.id) {
+            <option [value]="d.id">{{ i18n.lang() === 'en' ? d.en : d.ar }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-sm font-medium">
+          {{ i18n.t('المواضيع', 'Topics') }}
+          <span class="text-xs font-normal text-muted-foreground">
+            {{ i18n.t('(سيبها فاضية لكل المواضيع)', '(empty means every topic)') }}
+          </span>
+        </p>
+        @if (topics().length === 0) {
+          <p class="text-xs text-muted-foreground">
+            {{ i18n.t('مفيش أسئلة للصف ده في البنك.', 'The bank has no questions for this grade.') }}
+          </p>
+        }
+        <div class="flex flex-wrap gap-1.5">
+          @for (topic of topics(); track topic.topic) {
+            <button
+              type="button"
+              (click)="toggleTopic(topic.topic)"
+              [attr.aria-pressed]="isTopicSelected(topic.topic)"
+              class="rounded-md border px-2 py-1 text-xs transition-colors"
+              [class.bg-primary]="isTopicSelected(topic.topic)"
+              [class.text-primary-foreground]="isTopicSelected(topic.topic)"
+              [class.border-transparent]="isTopicSelected(topic.topic)"
+            >
+              {{ topicLabel(topic.topic, topic.topicEn) }} · {{ topic.count }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          [checked]="includeKey()"
+          (change)="includeKey.set($any($event.target).checked)"
+          class="size-4 rounded border-input"
+        />
+        {{ i18n.t('ورقة الإجابات مع الورقة', 'Include the answer key') }}
+      </label>
+
+      <button
+        type="submit"
+        class="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        <svg lucideSparkles class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('توليد الورقة', 'Generate the sheet') }}
+      </button>
+    </form>
+
+    <!-- Preview -->
+    <div>
+      @if (!generated()) {
+        <div class="rounded-xl border bg-dashed bg-card px-6 py-16 text-center shadow-card print:hidden">
+          <svg lucideClipboardList class="mx-auto mb-3 size-8 text-muted-foreground" [strokeWidth]="1.5"></svg>
+          <p class="text-sm text-muted-foreground">
+            {{ i18n.t('اختار من الشمال واضغط توليد، والورقة هتظهر هنا جاهزة للطباعة.', 'Pick the options and generate; the sheet appears here, ready to print.') }}
+          </p>
+        </div>
+      }
+
+      @if (generated(); as worksheet) {
+        <article class="rounded-xl border bg-card p-6 shadow-card print:border-0 print:shadow-none">
+          <header class="mb-6 border-b pb-4">
+            <div class="mb-1 flex items-start justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold">{{ worksheet.title }}</h2>
+                <p class="text-sm text-muted-foreground">
+                  {{ subjectLabel(worksheet.subject) }} · {{ gradeOf(worksheet.grade) }}
+                </p>
+              </div>
+              <div class="text-end text-xs text-muted-foreground">
+                <p>{{ teacher() }}</p>
+                <p>{{ today() }}</p>
+              </div>
+            </div>
+            <p class="mt-4 text-sm">
+              <span class="text-muted-foreground">{{ i18n.t('الاسم:', 'Name:') }}</span>
+              <span class="inline-block w-56 border-b border-dotted align-bottom">&nbsp;</span>
+            </p>
+          </header>
+
+          @if (worksheet.questions.length === 0) {
+            <p class="flex items-center gap-2 text-sm text-muted-foreground">
+              <svg lucideCircleAlert class="size-4" [strokeWidth]="1.8"></svg>
+              {{ i18n.t('مفيش أسئلة بالفلتر ده.', 'No questions match that filter.') }}
+            </p>
+          }
+
+          <ol class="space-y-4">
+            @for (question of worksheet.questions; track question.id) {
+              <li class="flex gap-3">
+                <span class="text-sm font-semibold tabular-nums">{{ $index + 1 }}.</span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm">{{ questionText($index) }}</p>
+
+                  @if (kindOf($index) === 'mcq' && optionsOf($index).length > 0) {
+                    <ul class="mt-2 grid gap-1 sm:grid-cols-2">
+                      @for (option of optionsOf($index); track $index) {
+                        <li class="flex items-start gap-2 text-sm text-muted-foreground">
+                          <span class="mt-0.5 tabular-nums">{{ $index + 1 }})</span>
+                          <span>{{ option }}</span>
+                        </li>
+                      }
+                    </ul>
+                  } @else if (kindOf($index) === 'truefalse') {
+                    <p class="mt-1 text-sm text-muted-foreground">
+                      {{ i18n.t('صح / خطأ', 'True / False') }}
+                    </p>
+                  } @else {
+                    <p class="mt-3 border-b border-dotted pb-3"></p>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+
+          @if (includeKey() && worksheet.questions.length > 0) {
+            <section class="mt-8 border-t pt-4">
+              <h3 class="mb-2 text-sm font-semibold">{{ i18n.t('الإجابات', 'Answer key') }}</h3>
+              <ol class="grid gap-1 text-sm sm:grid-cols-2">
+                @for (question of worksheet.questions; track question.id) {
+                  <li class="flex gap-2">
+                    <span class="tabular-nums text-muted-foreground">{{ $index + 1 }}.</span>
+                    <span>{{ answerOf($index) }}</span>
+                  </li>
+                }
+              </ol>
+            </section>
+          }
+        </article>
+      }
+    </div>
+  </div>
+</div>

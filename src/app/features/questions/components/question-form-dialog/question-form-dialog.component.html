@@ -1,0 +1,188 @@
+@if (open()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end bg-background/70 backdrop-blur-xs sm:items-center"
+    (click)="closed.emit()"
+    role="presentation"
+  >
+    <div
+      class="relative max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border bg-background p-6 shadow-lift animate-rise sm:mx-auto sm:max-w-2xl sm:rounded-2xl"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="i18n.t('سؤال', 'Question')"
+    >
+      <div class="mb-5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg lucideLibrary class="size-5 text-primary" [strokeWidth]="1.8"></svg>
+          <h2 class="text-base font-semibold">
+            {{ question() ? i18n.t('تعديل سؤال', 'Edit question') : i18n.t('سؤال جديد', 'New question') }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="closed.emit()"
+          class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          [attr.aria-label]="i18n.t('إغلاق', 'Close')"
+        >
+          <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="space-y-1.5">
+            <label class="block text-sm font-medium" for="qf-subject">{{ i18n.t('المادة', 'Subject') }}</label>
+            <select
+              id="qf-subject"
+              formControlName="subject"
+              class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              @for (s of subjects; track s) {
+                <option [value]="s">{{ i18n.lang() === 'en' ? subjectMeta[s].nameEn : subjectMeta[s].name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-sm font-medium" for="qf-grade">{{ i18n.t('الصف', 'Grade') }}</label>
+            <select
+              id="qf-grade"
+              formControlName="grade"
+              class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              @for (g of grades; track g.value) {
+                <option [value]="g.value">{{ i18n.lang() === 'en' ? g.labelEn : g.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-sm font-medium" for="qf-topic">{{ i18n.t('الموضوع', 'Topic') }}</label>
+            <input
+              id="qf-topic"
+              formControlName="topic"
+              class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              [class.border-destructive]="submitted() && form.controls.topic.invalid"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-sm font-medium" for="qf-topic-en">
+              {{ i18n.t('الموضوع بالإنجليزي (اختياري)', 'Topic in English (optional)') }}
+            </label>
+            <input
+              id="qf-topic-en"
+              formControlName="topicEn"
+              dir="ltr"
+              class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-sm font-medium" for="qf-difficulty">{{ i18n.t('الصعوبة', 'Difficulty') }}</label>
+            <select
+              id="qf-difficulty"
+              formControlName="difficulty"
+              class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              @for (d of difficulties; track d.id) {
+                <option [value]="d.id">{{ i18n.lang() === 'en' ? d.en : d.ar }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-sm font-medium" for="qf-kind">{{ i18n.t('نوع السؤال', 'Question type') }}</label>
+            <select
+              id="qf-kind"
+              formControlName="kind"
+              class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              @for (k of kinds; track k.id) {
+                <option [value]="k.id">{{ i18n.lang() === 'en' ? k.en : k.ar }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="qf-text">{{ i18n.t('نص السؤال', 'Question') }}</label>
+          <textarea
+            id="qf-text"
+            rows="2"
+            formControlName="text"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && form.controls.text.invalid"
+          ></textarea>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="qf-text-en">
+            {{ i18n.t('نص السؤال بالإنجليزي (اختياري)', 'Question in English (optional)') }}
+          </label>
+          <textarea
+            id="qf-text-en"
+            rows="2"
+            dir="ltr"
+            formControlName="textEn"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          ></textarea>
+        </div>
+
+        @if (isChoice()) {
+          <fieldset class="space-y-2">
+            <legend class="text-sm font-medium">{{ i18n.t('الاختيارات', 'Choices') }}</legend>
+            <div class="grid gap-2 sm:grid-cols-2">
+              @for (option of form.controls.options.controls; track $index) {
+                <input
+                  [formControl]="optionAt($index)"
+                  [placeholder]="i18n.t('اختيار ', 'Choice ') + ($index + 1)"
+                  class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              }
+            </div>
+          </fieldset>
+        }
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="space-y-1.5">
+            <label class="block text-sm font-medium" for="qf-answer">{{ i18n.t('الإجابة الصحيحة', 'Correct answer') }}</label>
+            <input
+              id="qf-answer"
+              formControlName="answer"
+              class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              [class.border-destructive]="submitted() && form.controls.answer.invalid"
+            />
+          </div>
+          <div class="space-y-1.5">
+            <label class="block text-sm font-medium" for="qf-answer-en">
+              {{ i18n.t('الإجابة بالإنجليزي (اختياري)', 'Answer in English (optional)') }}
+            </label>
+            <input
+              id="qf-answer-en"
+              formControlName="answerEn"
+              dir="ltr"
+              class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            (click)="closed.emit()"
+            class="inline-flex h-9 items-center rounded-md border bg-background px-4 text-sm transition-colors hover:bg-accent"
+          >
+            {{ i18n.t('إلغاء', 'Cancel') }}
+          </button>
+          <button
+            type="submit"
+            class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            {{ i18n.t('حفظ السؤال', 'Save question') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
