@@ -108,6 +108,7 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'أوراق العمل',
         shortEn: 'Worksheets',
         icon: LucideSparkles.icon,
+        implemented: true,
       },
       {
         to: '/question-bank',
@@ -116,6 +117,7 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'بنك الأسئلة',
         shortEn: 'Questions',
         icon: LucideLibrary.icon,
+        implemented: true,
       },
     ],
   },
@@ -209,6 +211,12 @@ export class AppShellComponent {
     }
     if (url.startsWith('/settings')) {
       return this.i18n.t('الإعدادات', 'Settings');
+    }
+    if (url.startsWith('/questions') || url.startsWith('/question-bank')) {
+      return this.i18n.t('بنك الأسئلة', 'Question bank');
+    }
+    if (url.startsWith('/worksheets')) {
+      return this.i18n.t('مولّد أوراق العمل', 'Worksheet generator');
     }
     return this.i18n.t('لوحة التحكم', 'Dashboard');
   });
