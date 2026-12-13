@@ -89,4 +89,11 @@ export function availableMonths(stored: readonly Payment[], currentMonth: string
   return [...new Set([currentMonth, ...stored.map((p) => p.month)])].sort((a, b) => b.localeCompare(a));
 }
 
+/** The month key `delta` months away from `month`, used by the month pickers. */
+export function shiftMonthKey(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const total = (y ?? 0) * 12 + ((m ?? 1) - 1) + delta;
+  return `${Math.floor(total / 12)}-${String((((total % 12) + 12) % 12) + 1).padStart(2, '0')}`;
+}
+
 export const DAY_MS = DAY;

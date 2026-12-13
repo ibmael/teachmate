@@ -1,0 +1,205 @@
+<div>
+  <!-- Header -->
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-bold tracking-tight">{{ i18n.t('المدفوعات', 'Payments') }}</h1>
+      <p class="mt-1 text-sm text-muted-foreground">
+        {{ i18n.t('مستحقات الشهر ودفعات كل طالب', "This month's fees and what each family has paid") }}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="inline-flex items-center rounded-md border bg-background">
+        <button
+          type="button"
+          (click)="shiftMonth(-1)"
+          class="grid size-9 place-items-center rounded-s-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          [attr.aria-label]="i18n.t('الشهر السابق', 'Previous month')"
+        >
+          <svg lucideChevronLeft class="size-4 rtl:rotate-180" [strokeWidth]="1.8"></svg>
+        </button>
+        <span class="min-w-28 border-x px-3 text-center text-sm font-semibold">{{ monthLabel() }}</span>
+        <button
+          type="button"
+          (click)="shiftMonth(1)"
+          class="grid size-9 place-items-center rounded-e-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          [attr.aria-label]="i18n.t('الشهر التالي', 'Next month')"
+        >
+          <svg lucideChevronRight class="size-4 rtl:rotate-180" [strokeWidth]="1.8"></svg>
+        </button>
+      </div>
+
+      @if (!isCurrentMonth()) {
+        <button
+          type="button"
+          (click)="goToCurrentMonth()"
+          class="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm transition-colors hover:bg-accent"
+        >
+          <svg lucideCalendarDays class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('الشهر الحالي', 'This month') }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Totals -->
+  <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-xl border bg-card p-4 shadow-card">
+      <div class="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+        <svg lucideBanknote class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('إجمالي الشهر', "Month's total") }}
+      </div>
+      <p class="text-xl font-bold tabular-nums">{{ i18n.money(totals().billed) }}</p>
+    </div>
+    <div class="rounded-xl border bg-card p-4 shadow-card">
+      <div class="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+        <svg lucideCircleCheck class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('المحصّل', 'Collected') }}
+      </div>
+      <p class="text-xl font-bold tabular-nums">{{ i18n.money(totals().collected) }}</p>
+    </div>
+    <div class="rounded-xl border bg-card p-4 shadow-card">
+      <div class="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+        <svg lucideCircleAlert class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('المتبقي', 'Still owed') }}
+      </div>
+      <p class="text-xl font-bold tabular-nums" [class.text-destructive]="totals().outstanding > 0">
+        {{ i18n.money(totals().outstanding) }}
+      </p>
+    </div>
+    <div class="rounded-xl border bg-card p-4 shadow-card">
+      <div class="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+        <svg lucideHandCoins class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('نسبة التحصيل', 'Collection rate') }}
+      </div>
+      <p class="text-xl font-bold tabular-nums">{{ totals().rate }}%</p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="mb-4 flex flex-wrap gap-1.5" role="group" [attr.aria-label]="i18n.t('تصفية بالحالة', 'Filter by status')">
+    @for (item of filters; track item) {
+      <button
+        type="button"
+        (click)="setFilter(item)"
+        [attr.aria-pressed]="filter() === item"
+        class="flex h-9 items-center gap-2 rounded-md border px-3 text-sm transition-colors"
+        [class.bg-primary]="filter() === item"
+        [class.text-primary-foreground]="filter() === item"
+        [class.border-transparent]="filter() === item"
+        [class.hover:bg-accent]="filter() !== item"
+      >
+        {{ filterLabel(item) }}
+        <span
+          class="rounded-full px-1.5 text-xs tabular-nums"
+          [class.bg-primary-foreground/20]="filter() === item"
+          [class.bg-muted]="filter() !== item"
+        >
+          {{ counts()[item] }}
+        </span>
+      </button>
+    }
+  </div>
+
+  <!-- Rows -->
+  <div class="overflow-hidden rounded-xl border bg-card shadow-card">
+    <div
+      class="hidden border-b bg-muted/40 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,1.6fr)_7rem_7rem_7rem_7rem_9rem] md:items-center md:gap-3"
+    >
+      <span>{{ i18n.t('الطالب', 'Student') }}</span>
+      <span>{{ i18n.t('الحصص', 'Lessons') }}</span>
+      <span>{{ i18n.t('المبلغ', 'Amount') }}</span>
+      <span>{{ i18n.t('المدفوع', 'Paid') }}</span>
+      <span>{{ i18n.t('المتبقي', 'Balance') }}</span>
+      <span class="text-end">{{ i18n.t('الحالة', 'Status') }}</span>
+    </div>
+
+    @if (filtered().length === 0) {
+      <p class="px-4 py-10 text-center text-sm text-muted-foreground">
+        {{ i18n.t('مفيش صفوف بالحالة دي في الشهر ده.', 'Nothing with this status in this month.') }}
+      </p>
+    }
+
+    @for (row of filtered(); track row.studentId) {
+      <div
+        class="grid gap-3 border-b px-4 py-3 last:border-b-0 md:grid-cols-[minmax(0,1.6fr)_7rem_7rem_7rem_7rem_9rem] md:items-center"
+      >
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span
+            class="grid size-8 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold"
+          >
+            {{ initialsOf(row.studentId) }}
+          </span>
+          <div class="min-w-0">
+            <p class="truncate text-sm font-medium">{{ labelOf(row.studentId) }}</p>
+            <p class="truncate text-xs text-muted-foreground">{{ gradeOf(row.studentId) }}</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-muted-foreground tabular-nums">
+          <span class="md:hidden">{{ i18n.t('الحصص:', 'Lessons:') }} </span>
+          {{ row.lessons }} × {{ i18n.money(row.rate) }}
+        </p>
+
+        <p class="text-sm font-medium tabular-nums">
+          <span class="text-muted-foreground md:hidden">{{ i18n.t('المبلغ:', 'Amount:') }} </span>
+          {{ i18n.money(row.amount) }}
+        </p>
+
+        <div class="text-sm tabular-nums">
+          <span class="text-muted-foreground md:hidden">{{ i18n.t('المدفوع:', 'Paid:') }} </span>
+          {{ i18n.money(row.paid) }}
+          @if (row.paidOnMs) {
+            <span class="block text-xs text-muted-foreground">
+              {{ methodOf(row) }} · {{ paidOnOf(row) }}
+            </span>
+          }
+        </div>
+
+        <p class="text-sm font-semibold tabular-nums" [class.text-destructive]="balanceOf(row) > 0">
+          <span class="text-muted-foreground md:hidden">{{ i18n.t('المتبقي:', 'Balance:') }} </span>
+          {{ i18n.money(balanceOf(row)) }}
+        </p>
+
+        <div class="flex items-center justify-between gap-2 md:justify-end">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
+            [class]="statusMeta[row.status].chip"
+          >
+            <span class="size-1.5 rounded-full" [class]="statusMeta[row.status].dot"></span>
+            {{ statusLabel(row.status) }}
+          </span>
+
+          @if (balanceOf(row) > 0) {
+            <button
+              type="button"
+              (click)="openDialog(row)"
+              class="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-2.5 text-xs font-medium transition-colors hover:bg-accent"
+            >
+              <svg lucideWallet class="size-3.5" [strokeWidth]="1.8"></svg>
+              {{ i18n.t('تسجيل دفعة', 'Record') }}
+            </button>
+          } @else {
+            <span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <svg lucideCircleCheck class="size-3.5" [strokeWidth]="1.8"></svg>
+              {{ i18n.t('مكتمل', 'Settled') }}
+            </span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <p class="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+    <svg lucideClock class="size-3.5" [strokeWidth]="1.8"></svg>
+    {{ i18n.t('الاستحقاق يوم ٢٥ من الشهر، والحساب ٤ حصص لكل موعد أسبوعي.', 'Fees fall due on the 25th, billed as four lessons per weekly slot.') }}
+  </p>
+</div>
+
+<app-payment-dialog
+  [open]="dialogPayment() !== null"
+  [payment]="dialogPayment()"
+  [studentLabel]="dialogLabel()"
+  (closed)="closeDialog()"
+  (saved)="onSaved($event)"
+></app-payment-dialog>

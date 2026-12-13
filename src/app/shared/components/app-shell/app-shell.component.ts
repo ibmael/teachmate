@@ -130,6 +130,7 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'المدفوعات',
         shortEn: 'Payments',
         icon: LucideWallet.icon,
+        implemented: true,
       },
       {
         to: '/reports',
@@ -197,6 +198,9 @@ export class AppShellComponent {
     }
     if (url.startsWith('/schedule')) {
       return this.i18n.t('الجدول الأسبوعي', 'Weekly schedule');
+    }
+    if (url.startsWith('/payments')) {
+      return this.i18n.t('المدفوعات', 'Payments');
     }
     return this.i18n.t('لوحة التحكم', 'Dashboard');
   });
