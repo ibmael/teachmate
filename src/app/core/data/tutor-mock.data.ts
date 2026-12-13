@@ -24,7 +24,7 @@ import { tr } from '../utils/i18n-dict.util';
 export const DEFAULT_SETTINGS: Settings = {
   teacherNameAr: 'أ. هاجر الغندور',
   teacherNameEn: 'Ms. Hager Elghandour',
-  whatsapp: '+20 100 482 6610',
+  whatsapp: '+20 100 000 0000',
   photo: '',
   defaultRate: 750,
   rates: {},
@@ -99,7 +99,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'البريطاني (A-Level)',
     emirate: 'دبي',
     subjects: ['chemistry', 'physics'],
-    parent: { name: 'سعيد الكعبي', relation: 'الأب', phone: '+971 50 412 7781' },
+    parent: { name: 'سعيد الكعبي', relation: 'الأب', phone: '+971 50 000 0001' },
     startedAt: '2025-09',
     rate: 800,
     slots: [
@@ -121,7 +121,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'البكالوريا الدولية (IB)',
     emirate: 'أبوظبي',
     subjects: ['chemistry'],
-    parent: { name: 'عائشة الحمادي', relation: 'الأم', phone: '+971 55 908 1123' },
+    parent: { name: 'عائشة الحمادي', relation: 'الأم', phone: '+971 50 000 0002' },
     startedAt: '2025-01',
     rate: 950,
     slots: [
@@ -142,7 +142,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'المنهج الوزاري الإماراتي',
     emirate: 'العين',
     subjects: ['physics', 'geology'],
-    parent: { name: 'محمد الظاهري', relation: 'الأب', phone: '+971 50 233 4410' },
+    parent: { name: 'محمد الظاهري', relation: 'الأب', phone: '+971 50 000 0003' },
     startedAt: '2026-09',
     rate: 650,
     slots: [
@@ -165,7 +165,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'البريطاني (IGCSE)',
     emirate: 'دبي',
     subjects: ['physics'],
-    parent: { name: 'خالد المهيري', relation: 'الأب', phone: '+971 52 610 5590' },
+    parent: { name: 'خالد المهيري', relation: 'الأب', phone: '+971 50 000 0004' },
     startedAt: '2026-03',
     rate: 800,
     slots: [
@@ -186,7 +186,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'الأمريكي',
     emirate: 'الشارقة',
     subjects: ['chemistry', 'physics'],
-    parent: { name: 'مريم البلوشي', relation: 'الأم', phone: '+971 56 771 0284' },
+    parent: { name: 'مريم البلوشي', relation: 'الأم', phone: '+971 50 000 0005' },
     startedAt: '2025-10',
     rate: 650,
     slots: [
@@ -207,7 +207,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'المنهج الوزاري الإماراتي',
     emirate: 'الشارقة',
     subjects: ['chemistry', 'physics'],
-    parent: { name: 'أحمد السويدي', relation: 'الأب', phone: '+971 50 118 9036' },
+    parent: { name: 'أحمد السويدي', relation: 'الأب', phone: '+971 50 000 0006' },
     startedAt: '2025-09',
     rate: 750,
     slots: [
@@ -229,7 +229,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'الأمريكي',
     emirate: 'أبوظبي',
     subjects: ['geology'],
-    parent: { name: 'حصة الهاملي', relation: 'الأم', phone: '+971 55 302 6617' },
+    parent: { name: 'حصة الهاملي', relation: 'الأم', phone: '+971 50 000 0007' },
     startedAt: '2026-02',
     rate: 750,
     slots: [
@@ -250,7 +250,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'المنهج الوزاري الإماراتي',
     emirate: 'أبوظبي',
     subjects: ['geology', 'chemistry'],
-    parent: { name: 'علي الكتبي', relation: 'الأب', phone: '+971 50 845 2290' },
+    parent: { name: 'علي الكتبي', relation: 'الأب', phone: '+971 50 000 0008' },
     startedAt: '2026-09',
     rate: 600,
     slots: [
@@ -272,7 +272,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'البكالوريا الدولية (IB)',
     emirate: 'دبي',
     subjects: ['chemistry'],
-    parent: { name: 'فاطمة المنصوري', relation: 'الأم', phone: '+971 52 990 4471' },
+    parent: { name: 'فاطمة المنصوري', relation: 'الأم', phone: '+971 50 000 0009' },
     startedAt: '2025-08',
     rate: 950,
     slots: [
@@ -295,7 +295,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'البريطاني (IGCSE)',
     emirate: 'دبي',
     subjects: ['physics'],
-    parent: { name: 'راشد الفلاسي', relation: 'الأب', phone: '+971 56 204 3358' },
+    parent: { name: 'راشد الفلاسي', relation: 'الأب', phone: '+971 50 000 0010' },
     startedAt: '2026-01',
     rate: 800,
     slots: [
@@ -317,7 +317,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'الأمريكي',
     emirate: 'دبي',
     subjects: ['science'],
-    parent: { name: 'منى الشامسي', relation: 'الأم', phone: '+971 50 377 1942' },
+    parent: { name: 'منى الشامسي', relation: 'الأم', phone: '+971 50 000 0011' },
     startedAt: '2026-04',
     rate: 550,
     slots: [
@@ -339,7 +339,7 @@ export const INITIAL_STUDENTS: Student[] = [
     curriculum: 'المنهج الوزاري الإماراتي',
     emirate: 'الشارقة',
     subjects: ['biology', 'chemistry'],
-    parent: { name: 'عبدالله الزعابي', relation: 'الأب', phone: '+971 55 640 2718' },
+    parent: { name: 'عبدالله الزعابي', relation: 'الأب', phone: '+971 50 000 0012' },
     startedAt: '2026-09',
     rate: 800,
     slots: [
