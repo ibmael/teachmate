@@ -148,6 +148,7 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الإعدادات',
         shortEn: 'Settings',
         icon: LucideSettings.icon,
+        implemented: true,
       },
     ],
   },
@@ -205,6 +206,9 @@ export class AppShellComponent {
     }
     if (url.startsWith('/reports')) {
       return this.i18n.t('التقارير الشهرية', 'Monthly reports');
+    }
+    if (url.startsWith('/settings')) {
+      return this.i18n.t('الإعدادات', 'Settings');
     }
     return this.i18n.t('لوحة التحكم', 'Dashboard');
   });

@@ -1,0 +1,185 @@
+<div class="mx-auto max-w-3xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight">{{ i18n.t('الإعدادات', 'Settings') }}</h1>
+    <p class="mt-1 text-sm text-muted-foreground">
+      {{ i18n.t('بيانات المعلّمة والأسعار والنسخة الاحتياطية', "The tutor's details, rates and a backup of the data") }}
+    </p>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="space-y-6">
+    <section class="rounded-xl border bg-card p-5 shadow-card">
+      <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold">
+        <svg lucideSettings class="size-4 text-muted-foreground" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('بيانات المعلّمة', 'Tutor details') }}
+      </h2>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="set-name-ar">
+            {{ i18n.t('الاسم بالعربي', 'Name in Arabic') }}
+          </label>
+          <input
+            id="set-name-ar"
+            formControlName="teacherNameAr"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && form.controls.teacherNameAr.invalid"
+          />
+          @if (submitted() && form.controls.teacherNameAr.invalid) {
+            <p class="text-xs text-destructive">{{ i18n.t('اكتب الاسم', 'Enter a name') }}</p>
+          }
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="set-name-en">
+            {{ i18n.t('الاسم بالإنجليزي', 'Name in English') }}
+          </label>
+          <input
+            id="set-name-en"
+            formControlName="teacherNameEn"
+            dir="ltr"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && form.controls.teacherNameEn.invalid"
+          />
+          @if (submitted() && form.controls.teacherNameEn.invalid) {
+            <p class="text-xs text-destructive">{{ i18n.t('اكتب الاسم', 'Enter a name') }}</p>
+          }
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="set-whatsapp">
+            {{ i18n.t('رقم واتساب للتواصل', 'WhatsApp number') }}
+          </label>
+          <input
+            id="set-whatsapp"
+            formControlName="whatsapp"
+            dir="ltr"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && form.controls.whatsapp.invalid"
+          />
+          @if (submitted() && form.controls.whatsapp.invalid) {
+            <p class="text-xs text-destructive">{{ i18n.t('رقم الهاتف غير صحيح', 'That is not a valid number') }}</p>
+          }
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="set-rate">
+            {{ i18n.t('سعر الحصة الافتراضي', 'Default lesson rate') }}
+          </label>
+          <input
+            id="set-rate"
+            type="number"
+            min="1"
+            formControlName="defaultRate"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && form.controls.defaultRate.invalid"
+          />
+          @if (submitted() && form.controls.defaultRate.invalid) {
+            <p class="text-xs text-destructive">{{ i18n.t('السعر لازم يكون أكبر من صفر', 'The rate must be above zero') }}</p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-xl border bg-card p-5 shadow-card">
+      <h2 class="mb-1 text-sm font-semibold">{{ i18n.t('سعر خاص لكل طالب', 'A rate per student') }}</h2>
+      <p class="mb-4 text-xs text-muted-foreground">
+        {{ i18n.t('سيبها فاضية لو الطالب على السعر الافتراضي.', 'Leave one empty to keep the default rate.') }}
+      </p>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        @for (student of students(); track student.id) {
+          <div class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium">{{ studentLabel(student.id) }}</p>
+              <p class="truncate text-xs text-muted-foreground">{{ studentGrade(student.id) }}</p>
+            </div>
+            <input
+              type="number"
+              min="0"
+              [value]="rateOf(student.id)"
+              (input)="setRate(student.id, $any($event.target).value)"
+              [attr.aria-label]="i18n.t('سعر الحصة', 'Lesson rate') + ' — ' + studentLabel(student.id)"
+              class="w-24 rounded-md border bg-background px-2 py-1 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </div>
+        }
+      </div>
+    </section>
+
+    <div class="flex items-center justify-end gap-2">
+      <button
+        type="submit"
+        class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        <svg lucideSave class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('حفظ الإعدادات', 'Save settings') }}
+      </button>
+    </div>
+  </form>
+
+  <section class="mt-6 rounded-xl border bg-card p-5 shadow-card">
+    <h2 class="mb-4 text-sm font-semibold">{{ i18n.t('المظهر واللغة', 'Appearance and language') }}</h2>
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        (click)="theme.toggle()"
+        class="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm transition-colors hover:bg-accent"
+      >
+        @if (theme.theme() === 'dark') {
+          <svg lucideSun class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('الوضع النهاري', 'Light mode') }}
+        } @else {
+          <svg lucideMoon class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('الوضع الليلي', 'Dark mode') }}
+        }
+      </button>
+      <button
+        type="button"
+        (click)="i18n.toggleLang()"
+        class="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm transition-colors hover:bg-accent"
+      >
+        {{ i18n.lang() === 'ar' ? 'English' : 'العربية' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="mt-6 rounded-xl border bg-card p-5 shadow-card">
+    <h2 class="mb-1 text-sm font-semibold">{{ i18n.t('البيانات', 'Data') }}</h2>
+    <p class="mb-4 text-xs text-muted-foreground">
+      {{ i18n.t('كل حاجة محفوظة على الجهاز ده. خد نسخة قبل أي تغيير كبير.', 'Everything is stored on this device. Take a copy before a big change.') }}
+    </p>
+
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        (click)="exportData()"
+        class="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm transition-colors hover:bg-accent"
+      >
+        <svg lucideDownload class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('تنزيل نسخة JSON', 'Download a JSON copy') }}
+      </button>
+
+      @if (!confirmReset()) {
+        <button
+          type="button"
+          (click)="confirmReset.set(true)"
+          class="inline-flex h-9 items-center gap-2 rounded-md border border-destructive/40 px-3 text-sm text-destructive transition-colors hover:bg-destructive-soft"
+        >
+          <svg lucideRotateCcw class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('إعادة البيانات التجريبية', 'Restore sample data') }}
+        </button>
+      } @else {
+        <span class="inline-flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive-soft px-3 py-1.5 text-sm">
+          <svg lucideCircleAlert class="size-4 text-destructive" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('هيتمسح كل اللي عدّلته. متأكد؟', 'This clears everything you changed. Sure?') }}
+          <button type="button" (click)="resetSampleData()" class="font-semibold text-destructive underline">
+            {{ i18n.t('أيوه، رجّعها', 'Yes, restore') }}
+          </button>
+          <button type="button" (click)="confirmReset.set(false)" class="text-muted-foreground underline">
+            {{ i18n.t('لأ', 'No') }}
+          </button>
+        </span>
+      }
+    </div>
+  </section>
+</div>
