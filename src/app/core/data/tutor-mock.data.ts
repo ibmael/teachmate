@@ -543,9 +543,10 @@ export function homeworkCounts(list: readonly Homework[]) {
   return c;
 }
 
-const PAY_METHODS: { id: PayMethod; ar: string; en: string }[] = [
+export const PAY_METHODS: { id: PayMethod; ar: string; en: string }[] = [
   { id: 'instapay', ar: 'إنستاباي', en: 'InstaPay' },
   { id: 'vodafone', ar: 'فودافون كاش', en: 'Vodafone Cash' },
+  { id: 'cash', ar: 'كاش', en: 'Cash' },
 ];
 
 export const methodLabel = (m: string, lang: Lang): string =>

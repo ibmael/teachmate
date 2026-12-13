@@ -5,7 +5,7 @@ export type Grade = 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 export type TeachLang = 'ar' | 'en' | 'both';
 export type LessonStatus = 'done' | 'canceled' | 'upcoming' | 'live';
 export type PaymentStatus = 'paid' | 'partial' | 'overdue' | 'pending';
-export type PayMethod = 'instapay' | 'vodafone';
+export type PayMethod = 'instapay' | 'vodafone' | 'cash';
 export type HomeworkMark = 'complete' | 'partial' | 'none';
 export type HomeworkStatus = 'pending' | 'review' | HomeworkMark;
 

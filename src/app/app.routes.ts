@@ -29,6 +29,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/schedule/schedule.component').then((m) => m.ScheduleComponent),
       },
+      {
+        path: 'payments',
+        loadComponent: () =>
+          import('./features/payments/payments.component').then((m) => m.PaymentsComponent),
+      },
     ],
   },
   {
