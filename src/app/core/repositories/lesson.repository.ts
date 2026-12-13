@@ -4,8 +4,8 @@ import type { CreateLessonInput, Lesson, UpdateLessonInput } from '../models/tut
  * Abstract Lesson data-access contract.
  *
  * Schedule UI → LessonRepository (abstract)
- *   → MockLessonRepository   (current, in-memory)
- *   → HttpLessonRepository   (future, ASP.NET Core + SQL Server)
+ *   → LocalLessonRepository  (current, on the device)
+ *   → HttpLessonRepository   (future, a real backend)
  *
  * UI code must never import the concrete implementation directly.
  */
@@ -29,4 +29,7 @@ export abstract class LessonRepository {
 
   /** Partial-update a one-off lesson's fields or status. */
   abstract updateLesson(id: string, input: UpdateLessonInput): void;
+
+  /** Drops every stored override and one-off lesson. */
+  abstract reset(): void;
 }

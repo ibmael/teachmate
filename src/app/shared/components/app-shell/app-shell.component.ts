@@ -22,7 +22,9 @@ import {
   type LucideIconData,
 } from '@lucide/angular';
 
-import { DEFAULT_SETTINGS, teacherName } from '../../../core/data/tutor-mock.data';
+import { teacherName } from '../../../core/data/tutor-mock.data';
+import { SettingsRepository } from '../../../core/repositories/settings.repository';
+import { initialsOf } from '../../../core/utils/name.util';
 import { TEACHER_TITLE } from '../../../core/models/tutor.model';
 import { ClockService } from '../../../core/services/clock.service';
 import { I18nService } from '../../../core/services/i18n.service';
@@ -177,6 +179,7 @@ export class AppShellComponent {
   protected readonly clock = inject(ClockService);
   protected readonly noticeService = inject(NoticeService);
   private readonly router = inject(Router);
+  private readonly settingsRepo = inject(SettingsRepository);
 
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
@@ -206,11 +209,11 @@ export class AppShellComponent {
   protected readonly mobileExtraItems = ALL_ITEMS.filter((item) => !MOBILE_MAIN_PATHS.has(item.to));
 
   protected readonly teacherDisplayName = computed(() =>
-    teacherName(DEFAULT_SETTINGS, this.i18n.lang()),
+    teacherName(this.settingsRepo.settings(), this.i18n.lang()),
   );
   protected readonly teacherTitle = computed(() => TEACHER_TITLE[this.i18n.lang()]);
   protected readonly teacherInitials = computed(() =>
-    this.i18n.lang() === 'en' ? 'HE' : 'هغ',
+    initialsOf(this.teacherDisplayName()),
   );
 
   @HostListener('document:keydown.escape')

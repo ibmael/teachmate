@@ -7,35 +7,34 @@ import {
   type LessonStatus,
   type UpdateLessonInput,
 } from '../models/tutor.model';
+import { StorageService } from '../storage/storage.service';
 import { ClockService } from '../services/clock.service';
 import { StudentRepository } from './student.repository';
 import { LessonRepository } from './lesson.repository';
 
+const OVERRIDES_KEY = 'lesson-status';
+const ONE_OFF_KEY = 'one-off-lessons';
+
 /**
- * In-memory lesson repository.
- * Generates recurring lessons from student weekly slots via lessonsBetween(),
- * then overlays status overrides (cancellations, done) and one-off lessons.
- *
- * Replace with HttpLessonRepository when the API is ready — the Schedule UI
- * does not need to change.
+ * Lessons are generated from each student's weekly slots, then overlaid with
+ * the two things a tutor actually changes: a status she set (done, canceled)
+ * and the one-off lessons she added. Both are stored on the device.
  */
 @Injectable()
-export class MockLessonRepository extends LessonRepository {
+export class LocalLessonRepository extends LessonRepository {
   private readonly studentRepo = inject(StudentRepository);
   private readonly clock = inject(ClockService);
+  private readonly storage = inject(StorageService);
 
-  /**
-   * IDs whose status is overridden from the UI. Seeded cancellations live in the
-   * sample data (see forcedCanceled()), so they follow the current week instead
-   * of a date frozen in the source.
-   */
-  private readonly statusOverrides = signal(new Map<string, LessonStatus>());
+  private readonly statusOverrides = signal<ReadonlyMap<string, LessonStatus>>(
+    new Map(Object.entries(this.storage.read<Record<string, LessonStatus>>(OVERRIDES_KEY, {}))),
+  );
 
-  /** One-off lessons added via the Add Lesson form. */
-  private readonly oneOffLessons = signal<readonly Lesson[]>([]);
+  private readonly oneOffLessons = signal<readonly Lesson[]>(
+    this.storage.read<readonly Lesson[]>(ONE_OFF_KEY, []),
+  );
 
   override getLessons(from: number, to: number): readonly Lesson[] {
-    // Reactive reads — Angular tracks these inside computed()
     const students = this.studentRepo.students();
     const nowMs = this.clock.now();
     const overrides = this.statusOverrides();
@@ -58,11 +57,11 @@ export class MockLessonRepository extends LessonRepository {
   }
 
   override markDone(id: string): void {
-    this.statusOverrides.update((m) => new Map([...m, [id, 'done']]));
+    this.setStatus(id, 'done');
   }
 
   override cancelLesson(id: string): void {
-    this.statusOverrides.update((m) => new Map([...m, [id, 'canceled']]));
+    this.setStatus(id, 'canceled');
   }
 
   override addLesson(input: CreateLessonInput): void {
@@ -78,13 +77,11 @@ export class MockLessonRepository extends LessonRepository {
       topic: '',
     };
     this.oneOffLessons.update((ls) => [...ls, lesson]);
+    this.storage.write(ONE_OFF_KEY, this.oneOffLessons());
   }
 
   override updateLesson(id: string, input: UpdateLessonInput): void {
-    if (input.status) {
-      this.statusOverrides.update((m) => new Map([...m, [id, input.status!]]));
-    }
-    // Update one-off lesson fields
+    if (input.status) this.setStatus(id, input.status);
     this.oneOffLessons.update((ls) =>
       ls.map((l): Lesson =>
         l.id === id
@@ -98,5 +95,18 @@ export class MockLessonRepository extends LessonRepository {
           : l,
       ),
     );
+    this.storage.write(ONE_OFF_KEY, this.oneOffLessons());
+  }
+
+  override reset(): void {
+    this.statusOverrides.set(new Map());
+    this.oneOffLessons.set([]);
+    this.storage.write(OVERRIDES_KEY, {});
+    this.storage.write(ONE_OFF_KEY, []);
+  }
+
+  private setStatus(id: string, status: LessonStatus): void {
+    this.statusOverrides.update((m) => new Map([...m, [id, status]]));
+    this.storage.write(OVERRIDES_KEY, Object.fromEntries(this.statusOverrides()));
   }
 }

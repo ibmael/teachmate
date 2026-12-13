@@ -26,7 +26,7 @@ import {
   LucideX,
 } from '@lucide/angular';
 
-import { DEFAULT_SETTINGS, subjectName } from '../../../../core/data/tutor-mock.data';
+import { subjectName } from '../../../../core/data/tutor-mock.data';
 import {
   CURRICULA,
   EMIRATES,
@@ -41,6 +41,7 @@ import {
   type SubjectId,
   type TeachLang,
 } from '../../../../core/models/tutor.model';
+import { SettingsRepository } from '../../../../core/repositories/settings.repository';
 import { StudentRepository } from '../../../../core/repositories/student.repository';
 import { I18nService } from '../../../../core/services/i18n.service';
 import { NoticeService } from '../../../../core/services/notice.service';
@@ -73,6 +74,7 @@ type SlotFormGroup = FormGroup<{
 export class StudentFormDialogComponent {
   private readonly fb = inject(FormBuilder);
   private readonly studentRepo = inject(StudentRepository);
+  private readonly settingsRepo = inject(SettingsRepository);
   private readonly noticeService = inject(NoticeService);
   protected readonly i18n = inject(I18nService);
 
@@ -105,7 +107,7 @@ export class StudentFormDialogComponent {
     emirate: [EMIRATES[0] as string, Validators.required],
     teachLang: ['ar' as TeachLang, Validators.required],
     rate: [
-      DEFAULT_SETTINGS.defaultRate,
+      this.settingsRepo.settings().defaultRate,
       [Validators.required, Validators.min(100), Validators.max(20000)],
     ],
     subjects: [['chemistry'] as SubjectId[]],
@@ -333,7 +335,7 @@ export class StudentFormDialogComponent {
         curriculum: CURRICULA[0],
         emirate: EMIRATES[0],
         teachLang: 'ar',
-        rate: DEFAULT_SETTINGS.defaultRate,
+        rate: this.settingsRepo.settings().defaultRate,
         subjects: ['chemistry'],
         parentName: '',
         parentPhone: '',

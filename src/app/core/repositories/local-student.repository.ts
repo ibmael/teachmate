@@ -1,12 +1,24 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 
 import { CURRENT_MONTH, INITIAL_STUDENTS, todayStart } from '../data/tutor-mock.data';
 import type { CreateStudentInput, Student, UpdateStudentInput } from '../models/tutor.model';
+import { StorageService } from '../storage/storage.service';
 import { StudentRepository } from './student.repository';
 
+const KEY = 'students';
+
+/**
+ * Students live on the device. `INITIAL_STUDENTS` is only the seed used the
+ * first time the app runs; after that the stored list wins and every mutation
+ * is written straight back.
+ */
 @Injectable()
-export class MockStudentRepository extends StudentRepository {
-  private readonly studentsState = signal<readonly Student[]>(INITIAL_STUDENTS);
+export class LocalStudentRepository extends StudentRepository {
+  private readonly storage = inject(StorageService);
+
+  private readonly studentsState = signal<readonly Student[]>(
+    this.storage.read<readonly Student[]>(KEY, INITIAL_STUDENTS),
+  );
 
   override readonly students = this.studentsState.asReadonly();
 
@@ -31,6 +43,7 @@ export class MockStudentRepository extends StudentRepository {
       since: todayStart(),
     };
     this.studentsState.update((list) => [created, ...list]);
+    this.persist();
     return created;
   }
 
@@ -49,12 +62,24 @@ export class MockStudentRepository extends StudentRepository {
         return updated;
       }),
     );
+    if (updated) this.persist();
     return updated;
   }
 
   override delete(id: string): boolean {
     const before = this.studentsState().length;
     this.studentsState.update((list) => list.filter((s) => s.id !== id));
-    return this.studentsState().length < before;
+    const removed = this.studentsState().length < before;
+    if (removed) this.persist();
+    return removed;
+  }
+
+  override reset(): void {
+    this.studentsState.set(INITIAL_STUDENTS);
+    this.persist();
+  }
+
+  private persist(): void {
+    this.storage.write(KEY, this.studentsState());
   }
 }

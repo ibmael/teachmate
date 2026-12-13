@@ -2,14 +2,15 @@ import { TestBed } from '@angular/core/testing';
 
 import { CURRENT_MONTH, INITIAL_STUDENTS, todayStart } from '../data/tutor-mock.data';
 import { StudentRepository } from './student.repository';
-import { MockStudentRepository } from './mock-student.repository';
+import { LocalStudentRepository } from './local-student.repository';
 
-describe('MockStudentRepository', () => {
+describe('LocalStudentRepository', () => {
   let repo: StudentRepository;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [{ provide: StudentRepository, useClass: MockStudentRepository }],
+      providers: [{ provide: StudentRepository, useClass: LocalStudentRepository }],
     });
     repo = TestBed.inject(StudentRepository);
   });
