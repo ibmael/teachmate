@@ -9,7 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideLibrary, LucideX } from '@lucide/angular';
 
 import {
   DIFFICULTIES,
@@ -21,12 +20,13 @@ import {
 } from '../../../../core/models/question.model';
 import { GRADES, SUBJECTS, SUBJECT_IDS, type Grade, type SubjectId } from '../../../../core/models/tutor.model';
 import { I18nService } from '../../../../core/services/i18n.service';
+import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 
 export type QuestionFormValue = CreateQuestionInput;
 
 @Component({
   selector: 'app-question-form-dialog',
-  imports: [ReactiveFormsModule, LucideLibrary, LucideX],
+  imports: [ReactiveFormsModule, DialogComponent],
   templateUrl: './question-form-dialog.component.html',
   styleUrl: './question-form-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

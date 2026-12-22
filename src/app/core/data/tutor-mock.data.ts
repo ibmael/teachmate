@@ -21,9 +21,10 @@ import {
 import { dayKey, hashString, monthKeyOf, uaeTime, zoned, type Lang } from '../utils/format.util';
 import { tr } from '../utils/i18n-dict.util';
 
+/** Made-up details shown until the teacher enters her own in Settings. */
 export const DEFAULT_SETTINGS: Settings = {
-  teacherNameAr: 'أ. هاجر الغندور',
-  teacherNameEn: 'Ms. Hager Elghandour',
+  teacherNameAr: 'أ. سارة أحمد',
+  teacherNameEn: 'Ms. Sara Ahmed',
   whatsapp: '+20 100 000 0000',
   photo: '',
   defaultRate: 750,

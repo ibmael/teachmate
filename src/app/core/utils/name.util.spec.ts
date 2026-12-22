@@ -2,12 +2,12 @@ import { initialsOf } from './name.util';
 
 describe('initialsOf', () => {
   it('skips the honorific and uses the first two names', () => {
-    expect(initialsOf('أ. هاجر الغندور')).toBe('هغ');
-    expect(initialsOf('Ms. Hager Elghandour')).toBe('HE');
+    expect(initialsOf('أ. سارة المنصوري')).toBe('سم');
+    expect(initialsOf('Ms. Sara Ahmed')).toBe('SA');
   });
 
   it('handles a single name', () => {
-    expect(initialsOf('هاجر')).toBe('ه');
+    expect(initialsOf('سارة')).toBe('س');
   });
 
   it('falls back to the first letter when everything is punctuation', () => {

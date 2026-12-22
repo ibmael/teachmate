@@ -12,7 +12,10 @@ export class LocalQuestionRepository extends QuestionRepository {
   private readonly storage = inject(StorageService);
 
   private readonly state = signal<readonly Question[]>(
-    this.storage.read<readonly Question[]>(KEY, SEED_QUESTIONS),
+    // Older versions could save the grade as text, which hid the question from every filter.
+    this.storage
+      .read<readonly Question[]>(KEY, SEED_QUESTIONS)
+      .map((q) => ({ ...q, grade: Number(q.grade) as Question['grade'] })),
   );
 
   override readonly questions = this.state.asReadonly();

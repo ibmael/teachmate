@@ -9,11 +9,12 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideBanknote, LucideWallet, LucideX } from '@lucide/angular';
+import { LucideBanknote } from '@lucide/angular';
 
 import { PAY_METHODS } from '../../../../core/data/tutor-mock.data';
 import type { PayMethod, Payment } from '../../../../core/models/tutor.model';
 import { I18nService } from '../../../../core/services/i18n.service';
+import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 import { uaeTime, zoned } from '../../../../core/utils/format.util';
 
 export interface PaymentSaveEvent {
@@ -35,7 +36,7 @@ function isoToMs(value: string): number {
 
 @Component({
   selector: 'app-payment-dialog',
-  imports: [ReactiveFormsModule, LucideBanknote, LucideWallet, LucideX],
+  imports: [ReactiveFormsModule, LucideBanknote, DialogComponent],
   templateUrl: './payment-dialog.component.html',
   styleUrl: './payment-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

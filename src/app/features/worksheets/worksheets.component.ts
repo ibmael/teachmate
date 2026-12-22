@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   LucideCircleAlert,
@@ -17,10 +18,12 @@ import { SettingsRepository } from '../../core/repositories/settings.repository'
 import { I18nService } from '../../core/services/i18n.service';
 import { NoticeService } from '../../core/services/notice.service';
 import { fmtDayDateYear } from '../../core/utils/format.util';
+import { HomeworkDialogComponent } from '../../shared/components/homework-dialog/homework-dialog.component';
 
 @Component({
   selector: 'app-worksheets',
   imports: [
+    HomeworkDialogComponent,
     ReactiveFormsModule,
     LucideCircleAlert,
     LucideClipboardList,
@@ -45,6 +48,7 @@ export class WorksheetsComponent {
   protected readonly generated = signal<Worksheet | null>(null);
   protected readonly includeKey = signal(true);
   protected readonly submitted = signal(false);
+  protected readonly assigning = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     subject: ['chemistry' as SubjectId, [Validators.required]],
@@ -54,9 +58,16 @@ export class WorksheetsComponent {
     title: [''],
   });
 
+  private readonly subject = toSignal(this.form.controls.subject.valueChanges, {
+    initialValue: this.form.controls.subject.value,
+  });
+  private readonly grade = toSignal(this.form.controls.grade.valueChanges, {
+    initialValue: this.form.controls.grade.value,
+  });
+
   /** Topics that actually have questions for the chosen subject and grade. */
   protected readonly topics = computed(() =>
-    topicsFor(this.questionRepo.questions(), this.form.controls.subject.value, this.form.controls.grade.value),
+    topicsFor(this.questionRepo.questions(), this.subject(), this.grade()),
   );
 
   protected readonly selectedTopics = signal<string[]>([]);
@@ -66,8 +77,8 @@ export class WorksheetsComponent {
   constructor() {
     effect(() => {
       // Changing subject or grade invalidates a topic selection from the old pair.
-      this.form.controls.subject.value;
-      this.form.controls.grade.value;
+      this.subject();
+      this.grade();
       this.selectedTopics.set([]);
     });
   }

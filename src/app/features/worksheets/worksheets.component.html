@@ -16,6 +16,12 @@
           <svg lucidePrinter class="size-4" [strokeWidth]="1.8"></svg>
           {{ i18n.t('طباعة', 'Print') }}
         </button>
+        @if (generated()!.questions.length > 0) {
+          <button type="button" class="btn" (click)="assigning.set(true)">
+            <svg lucideClipboardList class="size-4" [strokeWidth]="1.8"></svg>
+            {{ i18n.t('إضافة كواجب', 'Set as homework') }}
+          </button>
+        }
         <button
           type="button"
           (click)="clear()"
@@ -68,7 +74,7 @@
             class="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           >
             @for (g of grades; track g.value) {
-              <option [value]="g.value">{{ i18n.lang() === 'en' ? g.labelEn : g.label }}</option>
+              <option [ngValue]="g.value">{{ i18n.lang() === 'en' ? g.labelEn : g.label }}</option>
             }
           </select>
         </div>
@@ -234,3 +240,11 @@
     </div>
   </div>
 </div>
+
+@if (assigning() && generated(); as worksheet) {
+  <app-homework-dialog
+    [initialTitle]="worksheet.title"
+    [initialSubject]="worksheet.subject"
+    (closed)="assigning.set(false)"
+  />
+}

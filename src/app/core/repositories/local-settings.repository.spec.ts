@@ -38,9 +38,9 @@ describe('LocalSettingsRepository', () => {
   });
 
   it('keeps the settings after a reload', () => {
-    repo.update({ teacherNameEn: 'Ms. H. Elghandour', defaultRate: 1000 });
+    repo.update({ teacherNameEn: 'Ms. S. Ahmed', defaultRate: 1000 });
     configure();
-    expect(repo.get().teacherNameEn).toBe('Ms. H. Elghandour');
+    expect(repo.get().teacherNameEn).toBe('Ms. S. Ahmed');
     expect(repo.get().defaultRate).toBe(1000);
   });
 
