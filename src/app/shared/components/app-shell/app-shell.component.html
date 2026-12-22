@@ -42,50 +42,29 @@
             @for (item of group.items; track item.to) {
               @let label = i18n.lang() === 'en' ? item.en : item.ar;
               <li>
-                @if (item.implemented) {
-                  <a
-                    [routerLink]="item.to"
-                    routerLinkActive="bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
-                    #rla="routerLinkActive"
-                    [routerLinkActiveOptions]="{ exact: item.to === '/' }"
-                    [attr.title]="collapsed() ? label : null"
-                    [attr.aria-label]="collapsed() ? label : null"
-                    class="group relative flex h-9 items-center gap-2.5 rounded-md px-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
-                    [class.justify-center]="collapsed()"
-                    [class.px-0]="collapsed()"
-                  >
-                    @if (rla.isActive) {
-                      <span class="absolute inset-y-2 start-0 w-0.5 rounded-full bg-primary"></span>
-                    }
-                    <svg
-                      [lucideIcon]="item.icon"
-                      class="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
-                      [strokeWidth]="rla.isActive ? 2.2 : 1.8"
-                    ></svg>
-                    @if (!collapsed()) {
-                      <span class="truncate">{{ label }}</span>
-                    }
-                  </a>
-                } @else {
-                  <button
-                    type="button"
-                    (click)="notifyUpcoming(item)"
-                    [attr.title]="collapsed() ? label : null"
-                    [attr.aria-label]="collapsed() ? label : null"
-                    class="group relative flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-start text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
-                    [class.justify-center]="collapsed()"
-                    [class.px-0]="collapsed()"
-                  >
-                    <svg
-                      [lucideIcon]="item.icon"
-                      class="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
-                      [strokeWidth]="1.8"
-                    ></svg>
-                    @if (!collapsed()) {
-                      <span class="truncate">{{ label }}</span>
-                    }
-                  </button>
-                }
+                <a
+                  [routerLink]="item.to"
+                  routerLinkActive="bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                  #rla="routerLinkActive"
+                  [routerLinkActiveOptions]="{ exact: item.to === '/' }"
+                  [attr.title]="collapsed() ? label : null"
+                  [attr.aria-label]="collapsed() ? label : null"
+                  class="group relative flex h-9 items-center gap-2.5 rounded-md px-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+                  [class.justify-center]="collapsed()"
+                  [class.px-0]="collapsed()"
+                >
+                  @if (rla.isActive) {
+                    <span class="absolute inset-y-2 start-0 w-0.5 rounded-full bg-primary"></span>
+                  }
+                  <svg
+                    [lucideIcon]="item.icon"
+                    class="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
+                    [strokeWidth]="rla.isActive ? 2.2 : 1.8"
+                  ></svg>
+                  @if (!collapsed()) {
+                    <span class="truncate">{{ label }}</span>
+                  }
+                </a>
               </li>
             }
           </ul>
@@ -95,7 +74,7 @@
 
     <button
       type="button"
-      (click)="notifyUpcoming(navGroups[3].items[2])"
+      routerLink="/settings"
       class="m-2 flex items-center gap-2.5 rounded-lg border bg-background p-2 text-start transition-colors hover:bg-accent"
       [class.justify-center]="collapsed()"
       [class.border-0]="collapsed()"
@@ -190,7 +169,8 @@
           <!-- Theme Toggle -->
           <button
             type="button"
-            (click)="theme.toggle()"
+            #themeButton
+            (click)="theme.toggle(themeButton)"
             class="inline-flex size-9 items-center justify-center rounded-md transition-colors hover:bg-accent"
             [attr.aria-label]="
               theme.theme() === 'dark'
@@ -199,9 +179,9 @@
             "
           >
             @if (theme.theme() === 'dark') {
-              <svg lucideSun class="size-4" [strokeWidth]="1.8"></svg>
+              <svg lucideSun class="size-4 animate-theme-icon" [strokeWidth]="1.8"></svg>
             } @else {
-              <svg lucideMoon class="size-4" [strokeWidth]="1.8"></svg>
+              <svg lucideMoon class="size-4 animate-theme-icon" [strokeWidth]="1.8"></svg>
             }
           </button>
         </div>
@@ -212,6 +192,19 @@
     <main
       class="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12 print:max-w-none print:p-0"
     >
+      @if (storageFailed()) {
+        <p
+          role="alert"
+          class="mb-4 rounded-lg border border-destructive/40 bg-destructive-soft px-4 py-2 text-sm text-destructive print:hidden"
+        >
+          {{
+            i18n.t(
+              'تعذّر الحفظ في هذا المتصفح. آخر التعديلات ستضيع عند إغلاق الصفحة.',
+              'Could not save in this browser. Recent changes will be lost when you close the page.'
+            )
+          }}
+        </p>
+      }
       <div class="animate-rise">
         <router-outlet />
       </div>
@@ -227,38 +220,25 @@
       @for (item of mobileMainItems; track item.to) {
         @let shortLabel = i18n.lang() === 'en' ? item.shortEn : item.shortAr;
         <li>
-          @if (item.implemented) {
-            <a
-              [routerLink]="item.to"
-              routerLinkActive="font-semibold text-foreground"
-              #mrla="routerLinkActive"
-              [routerLinkActiveOptions]="{ exact: item.to === '/' }"
-              class="flex flex-col items-center gap-1 py-2 text-[11px] text-muted-foreground transition-colors"
+          <a
+            [routerLink]="item.to"
+            routerLinkActive="font-semibold text-foreground"
+            #mrla="routerLinkActive"
+            [routerLinkActiveOptions]="{ exact: item.to === '/' }"
+            class="flex flex-col items-center gap-1 py-2 text-[11px] text-muted-foreground transition-colors"
+          >
+            <span
+              class="grid h-7 w-12 place-items-center rounded-md transition-colors"
+              [class.bg-accent]="mrla.isActive"
             >
-              <span
-                class="grid h-7 w-12 place-items-center rounded-md transition-colors"
-                [class.bg-accent]="mrla.isActive"
-              >
-                <svg
-                  [lucideIcon]="item.icon"
-                  class="size-5"
-                  [strokeWidth]="mrla.isActive ? 2.1 : 1.7"
-                ></svg>
-              </span>
-              {{ shortLabel }}
-            </a>
-          } @else {
-            <button
-              type="button"
-              (click)="notifyUpcoming(item)"
-              class="flex w-full flex-col items-center gap-1 py-2 text-[11px] text-muted-foreground transition-colors"
-            >
-              <span class="grid h-7 w-12 place-items-center rounded-md transition-colors">
-                <svg [lucideIcon]="item.icon" class="size-5" [strokeWidth]="1.7"></svg>
-              </span>
-              {{ shortLabel }}
-            </button>
-          }
+              <svg
+                [lucideIcon]="item.icon"
+                class="size-5"
+                [strokeWidth]="mrla.isActive ? 2.1 : 1.7"
+              ></svg>
+            </span>
+            {{ shortLabel }}
+          </a>
         </li>
       }
 
@@ -279,44 +259,22 @@
 
   <!-- Mobile "More" Bottom Sheet -->
   @if (mobileMoreOpen()) {
-    <div
-      class="fixed inset-0 z-50 flex items-end bg-background/80 backdrop-blur-xs lg:hidden"
-      (click)="closeMobileMore()"
-      role="dialog"
-      aria-modal="true"
-      [attr.aria-label]="i18n.t('المزيد', 'More')"
-    >
-      <div
-        (click)="$event.stopPropagation()"
-        class="w-full rounded-t-2xl border-t bg-background p-5 pb-8 shadow-lift"
-      >
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-semibold">{{ i18n.t('المزيد', 'More') }}</h2>
-          <button
-            type="button"
-            (click)="closeMobileMore()"
-            class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-            [attr.aria-label]="i18n.t('إغلاق', 'Close')"
-          >
-            <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
-          </button>
-        </div>
-        <ul class="mt-4 grid grid-cols-2 gap-2 stagger">
+    <app-dialog [heading]="i18n.t('المزيد', 'More')" (closed)="closeMobileMore()">
+        <ul class="grid grid-cols-2 gap-2 stagger">
           @for (item of mobileExtraItems; track item.to) {
             <li>
-              <button
-                type="button"
-                (click)="notifyUpcoming(item)"
+              <a
+                [routerLink]="item.to"
+                (click)="closeMobileMore()"
                 class="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-start text-sm transition-colors hover:bg-accent"
               >
                 <svg [lucideIcon]="item.icon" class="size-5 shrink-0" [strokeWidth]="1.6"></svg>
                 <span>{{ i18n.lang() === 'en' ? item.en : item.ar }}</span>
-              </button>
+              </a>
             </li>
           }
         </ul>
-      </div>
-    </div>
+    </app-dialog>
   }
 
   <!-- Lightweight Feedback Toast -->

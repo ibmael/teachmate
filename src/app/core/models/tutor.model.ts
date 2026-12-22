@@ -5,7 +5,7 @@ export type Grade = 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 export type TeachLang = 'ar' | 'en' | 'both';
 export type LessonStatus = 'done' | 'canceled' | 'upcoming' | 'live';
 export type PaymentStatus = 'paid' | 'partial' | 'overdue' | 'pending';
-export type PayMethod = 'instapay' | 'vodafone';
+export type PayMethod = 'instapay' | 'vodafone' | 'bank' | 'cash';
 export type HomeworkMark = 'complete' | 'partial' | 'none';
 export type HomeworkStatus = 'pending' | 'review' | HomeworkMark;
 
@@ -13,9 +13,7 @@ export interface Settings {
   teacherNameAr: string;
   teacherNameEn: string;
   whatsapp: string;
-  photo: string;
   defaultRate: number;
-  rates: Record<string, number>;
 }
 
 export interface Slot {
@@ -46,10 +44,17 @@ export interface Student {
   startedAt: string;
   rate: number;
   slots: Slot[];
+  /** Earlier weekly times, so that editing the schedule leaves past lessons as they were. */
+  slotHistory?: { until: number; slots: Slot[] }[];
+  /** Earlier prices; `until` is the first month (YYYY-MM) they no longer apply to. */
+  rateHistory?: { until: string; rate: number }[];
   weakPoints: string[];
   strengths: string[];
   followUp?: string;
+  /** Sample monthly averages; the last one belongs to the month the app was first opened. */
   progress: number[];
+  /** Monthly averages entered by the teacher, by YYYY-MM. */
+  scores?: Record<string, number>;
   attendance: number;
   since?: number;
   teachLang?: TeachLang;
@@ -68,7 +73,7 @@ export type UpdateLessonInput = Partial<CreateLessonInput> & { status?: LessonSt
 
 export type CreateStudentInput = Omit<
   Student,
-  'id' | 'startedAt' | 'weakPoints' | 'strengths' | 'progress' | 'attendance' | 'since'
+  'id' | 'startedAt' | 'progress' | 'attendance' | 'since'
 >;
 
 export type UpdateStudentInput = Partial<
@@ -116,6 +121,47 @@ export interface Payment {
   dueMs: number;
   paidOnMs?: number;
   method?: PayMethod;
+}
+
+/** Money received from a parent towards one month's bill. */
+export interface PaymentRecord {
+  id: string;
+  studentId: string;
+  month: string;
+  amount: number;
+  method: PayMethod;
+  paidOnMs: number;
+}
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+export type QuestionType = 'mcq' | 'short' | 'problem';
+
+/** Question text. Formulas are written between backticks so they stay left-to-right. */
+export interface QuestionText {
+  text: string;
+  options?: string[];
+  answer: string;
+}
+
+export interface Question {
+  id: string;
+  subject: SubjectId;
+  topic: string;
+  difficulty: Difficulty;
+  type: QuestionType;
+  /** At least one language is present. */
+  ar?: QuestionText;
+  en?: QuestionText;
+}
+
+export interface Worksheet {
+  id: string;
+  title: string;
+  subject: SubjectId;
+  lang: Lang;
+  createdAt: number;
+  studentId?: string;
+  questions: Question[];
 }
 
 export interface UnpaidBalance extends Payment {
@@ -179,4 +225,3 @@ export const EMIRATES = [
 
 export const PARENT_RELATIONS = ['الأب', 'الأم', 'ولي الأمر'] as const;
 
-export const PROGRESS_MONTH_INDEXES = [5, 6, 7, 8, 9, 10] as const;

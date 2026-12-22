@@ -1,13 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   computed,
   effect,
   inject,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import {
   FormArray,
@@ -23,10 +23,9 @@ import {
   LucideSave,
   LucideTrash2,
   LucideUserPlus,
-  LucideX,
 } from '@lucide/angular';
 
-import { DEFAULT_SETTINGS, subjectName } from '../../../../core/data/tutor-mock.data';
+import { subjectName } from '../../../../core/data/tutor-mock.data';
 import {
   CURRICULA,
   EMIRATES,
@@ -44,8 +43,15 @@ import {
 import { StudentRepository } from '../../../../core/repositories/student.repository';
 import { I18nService } from '../../../../core/services/i18n.service';
 import { NoticeService } from '../../../../core/services/notice.service';
+import { SettingsService } from '../../../../core/services/settings.service';
+import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 
 const PHONE_REGEX = /^\+?[0-9][0-9 ]{7,17}$/;
+const splitList = (text: string): string[] =>
+  text
+    .split(/[,،\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
 const DAYS = [6, 0, 1, 2, 3, 4, 5] as const;
 
 type SlotFormGroup = FormGroup<{
@@ -59,7 +65,7 @@ type SlotFormGroup = FormGroup<{
   selector: 'app-student-form-dialog',
   imports: [
     ReactiveFormsModule,
-    LucideX,
+    DialogComponent,
     LucideUserPlus,
     LucideSave,
     LucideCheck,
@@ -74,6 +80,7 @@ export class StudentFormDialogComponent {
   private readonly fb = inject(FormBuilder);
   private readonly studentRepo = inject(StudentRepository);
   private readonly noticeService = inject(NoticeService);
+  private readonly settings = inject(SettingsService);
   protected readonly i18n = inject(I18nService);
 
   readonly open = input<boolean>(false);
@@ -105,13 +112,16 @@ export class StudentFormDialogComponent {
     emirate: [EMIRATES[0] as string, Validators.required],
     teachLang: ['ar' as TeachLang, Validators.required],
     rate: [
-      DEFAULT_SETTINGS.defaultRate,
+      this.settings.settings().defaultRate,
       [Validators.required, Validators.min(100), Validators.max(20000)],
     ],
     subjects: [['chemistry'] as SubjectId[]],
     parentName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(60)]],
     parentPhone: ['', [Validators.required, Validators.pattern(PHONE_REGEX)]],
     parentRelation: ['الأب' as string, Validators.required],
+    weakPoints: [''],
+    strengths: [''],
+    followUp: ['', Validators.maxLength(200)],
     slots: this.fb.array<SlotFormGroup>([]),
   });
 
@@ -129,13 +139,6 @@ export class StudentFormDialogComponent {
 
   get selectedSubjects(): SubjectId[] {
     return this.form.controls.subjects.value;
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.open()) {
-      this.close();
-    }
   }
 
   protected close(): void {
@@ -273,6 +276,9 @@ export class StudentFormDialogComponent {
         relation: raw.parentRelation,
       },
       slots,
+      weakPoints: splitList(raw.weakPoints),
+      strengths: splitList(raw.strengths),
+      followUp: raw.followUp.trim() || undefined,
     };
 
     const existing = this.student();
@@ -291,7 +297,6 @@ export class StudentFormDialogComponent {
     const created = this.studentRepo.create(payload);
     this.noticeService.show(
       this.i18n.t(`تمت إضافة ${created.name}`, `${created.nameEn || created.name} added`),
-      this.i18n.t('محفوظ في الجلسة الحالية (نموذج تجريبي)', 'Saved in current session (prototype)'),
     );
     this.saved.emit(created);
     this.close();
@@ -316,6 +321,9 @@ export class StudentFormDialogComponent {
         parentName: student.parent.name,
         parentPhone: student.parent.phone,
         parentRelation: student.parent.relation,
+        weakPoints: student.weakPoints.join('، '),
+        strengths: student.strengths.join('، '),
+        followUp: student.followUp ?? '',
       });
       const slots = student.slots.length
         ? student.slots
@@ -333,11 +341,14 @@ export class StudentFormDialogComponent {
         curriculum: CURRICULA[0],
         emirate: EMIRATES[0],
         teachLang: 'ar',
-        rate: DEFAULT_SETTINGS.defaultRate,
+        rate: untracked(this.settings.settings).defaultRate,
         subjects: ['chemistry'],
         parentName: '',
         parentPhone: '',
         parentRelation: 'الأب',
+        weakPoints: '',
+        strengths: '',
+        followUp: '',
       });
       this.slotsArray.push(
         this.createSlotGroup({

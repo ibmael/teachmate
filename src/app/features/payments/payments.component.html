@@ -1,0 +1,202 @@
+<div class="space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">{{ i18n.t('المدفوعات', 'Payments') }}</h1>
+    <p class="mt-1 text-sm text-muted-foreground">
+      {{
+        i18n.t(
+          'الفاتورة = دروس الشهر غير الملغاة × سعر الحصة، وتستحق يوم 25.',
+          'Bill = lessons in the month that were not canceled × lesson price, due on the 25th.'
+        )
+      }}
+    </p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <select
+      class="field w-auto!"
+      [attr.aria-label]="i18n.t('الشهر', 'Month')"
+      (change)="setMonth($any($event.target).value)"
+    >
+      <option value="all" [selected]="month() === 'all'">{{ i18n.t('كل الشهور', 'All months') }}</option>
+      @for (m of months(); track m) {
+        <option [value]="m" [selected]="month() === m">{{ i18n.month(m) }}</option>
+      }
+    </select>
+    <select
+      class="field w-auto!"
+      [attr.aria-label]="i18n.t('الحالة', 'Status')"
+      (change)="setStatus($any($event.target).value)"
+    >
+      @for (f of statusFilters; track f.id) {
+        <option [value]="f.id" [selected]="status() === f.id">{{ f[i18n.lang()] }}</option>
+      }
+    </select>
+    @if (filteredStudentName(); as name) {
+      <button type="button" class="btn" (click)="clearStudent()">
+        {{ name }}
+        <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+        <span class="sr-only">{{ i18n.t('عرض كل الطلاب', 'Show all students') }}</span>
+      </button>
+    }
+  </div>
+
+  <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="panel p-5">
+      <dt class="text-sm text-muted-foreground">{{ i18n.t('إجمالي الفواتير', 'Billed') }}</dt>
+      <dd class="mt-2 text-2xl font-bold tabular-nums">{{ i18n.money(totals().billed) }}</dd>
+    </div>
+    <div class="panel p-5">
+      <dt class="text-sm text-muted-foreground">{{ i18n.t('المحصّل', 'Collected') }}</dt>
+      <dd class="mt-2 text-2xl font-bold tabular-nums">{{ i18n.money(totals().collected) }}</dd>
+    </div>
+    <div class="panel p-5">
+      <dt class="text-sm text-muted-foreground">{{ i18n.t('المتبقي', 'Outstanding') }}</dt>
+      <dd class="mt-2 text-2xl font-bold tabular-nums">{{ i18n.money(totals().outstanding) }}</dd>
+      @if (totals().overdue) {
+        <dd class="mt-1 text-xs text-destructive">
+          {{ totals().overdue }} {{ i18n.t('متأخر', 'overdue') }}
+        </dd>
+      }
+    </div>
+  </dl>
+
+  <section class="panel">
+    <h2 class="px-5 pt-5 font-semibold">{{ i18n.t('الفواتير', 'Bills') }}</h2>
+    <ul class="divide-y p-2 sm:px-5">
+      @for (row of rows(); track row.student.id + row.bill.month) {
+        <li class="flex flex-wrap items-center gap-3 px-2 py-3 sm:px-0">
+          <span class="grid size-9 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold">
+            {{ initials(row.name) }}
+          </span>
+          <div class="min-w-40 flex-1">
+            <a [routerLink]="['/students', row.student.id]" class="text-sm font-semibold hover:underline">
+              {{ row.name }}
+            </a>
+            <p class="text-xs text-muted-foreground">
+              {{ i18n.month(row.bill.month) }} · {{ row.bill.lessons }}
+              {{ i18n.t('حصة', 'lessons') }} × {{ i18n.money(row.bill.rate) }}
+            </p>
+          </div>
+          <span class="pill">
+            <span class="size-1.5 rounded-full" [class]="statusMeta[row.bill.status].dot"></span>
+            {{ statusMeta[row.bill.status][i18n.lang()] }}
+          </span>
+          <div class="w-28 text-end">
+            <p class="text-sm font-semibold tabular-nums">{{ i18n.money(row.bill.amount) }}</p>
+            @if (row.balance && row.bill.paid) {
+              <p class="text-xs text-muted-foreground tabular-nums">
+                {{ i18n.t('المتبقي', 'Left') }} {{ i18n.money(row.balance) }}
+              </p>
+            }
+          </div>
+          <div class="flex w-full justify-end gap-1 sm:w-52">
+            @if (row.balance) {
+              <button
+                type="button"
+                class="btn-icon"
+                (click)="remind(row)"
+                [title]="i18n.t('تذكير عبر واتساب', 'Remind on WhatsApp')"
+                [attr.aria-label]="i18n.t('تذكير عبر واتساب', 'Remind on WhatsApp')"
+              >
+                <svg lucideMessageCircle class="size-4" [strokeWidth]="1.8"></svg>
+              </button>
+              <button type="button" class="btn" (click)="openPay(row)">
+                <svg lucideHandCoins class="size-4" [strokeWidth]="1.8"></svg>
+                {{ i18n.t('تسجيل دفعة', 'Record payment') }}
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="flex flex-col items-center py-12 text-center">
+          <svg lucideWallet class="mb-3 size-6 text-muted-foreground" [strokeWidth]="1.6"></svg>
+          <p class="font-semibold">{{ i18n.t('لا توجد فواتير هنا', 'No bills here') }}</p>
+          <p class="mt-1 text-sm text-muted-foreground">
+            {{ i18n.t('جرّبي شهرًا أو حالة أخرى.', 'Try another month or status.') }}
+          </p>
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (history().length) {
+    <section class="panel">
+      <h2 class="px-5 pt-5 font-semibold">{{ i18n.t('الدفعات المستلمة', 'Payments received') }}</h2>
+      <ul class="divide-y p-2 sm:px-5">
+        @for (r of history(); track r.id) {
+          <li class="flex items-center gap-3 px-2 py-2 text-sm sm:px-0">
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-medium">{{ r.name }}</p>
+              <p class="text-xs text-muted-foreground">
+                {{ i18n.date(r.paidOnMs, true) }} · {{ methodName(r.method) }} ·
+                {{ i18n.t('عن', 'for') }} {{ i18n.month(r.month) }}
+              </p>
+            </div>
+            <span class="font-semibold tabular-nums">{{ i18n.money(r.amount) }}</span>
+            <button
+              type="button"
+              class="btn-icon hover:text-destructive!"
+              (click)="deleting.set(r.id)"
+              [attr.aria-label]="i18n.t('حذف الدفعة', 'Delete payment')"
+            >
+              <svg lucideTrash2 class="size-4" [strokeWidth]="1.8"></svg>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>
+
+@if (paying(); as row) {
+  <app-dialog [heading]="i18n.t('تسجيل دفعة', 'Record payment')" (closed)="paying.set(null)">
+    <form [formGroup]="form" (ngSubmit)="submitPayment()" class="space-y-4" novalidate>
+      <p class="text-sm text-muted-foreground">
+        {{ row.name }} · {{ i18n.month(row.bill.month) }} · {{ i18n.t('المتبقي', 'Left') }}
+        {{ i18n.money(row.balance) }}
+      </p>
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('المبلغ (ج.م)', 'Amount (EGP)') }}</span>
+        <input type="number" min="1" formControlName="amount" class="field font-normal" />
+        @if (submitted() && form.controls.amount.invalid) {
+          <span class="block text-xs text-destructive">
+            {{ i18n.t('اكتبي مبلغًا أكبر من صفر', 'Enter an amount above zero') }}
+          </span>
+        }
+      </label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('طريقة الدفع', 'Method') }}</span>
+          <select formControlName="method" class="field font-normal">
+            @for (m of methods; track m.id) {
+              <option [value]="m.id">{{ m[i18n.lang()] }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('تاريخ الدفع', 'Paid on') }}</span>
+          <input type="date" formControlName="date" class="field font-normal" />
+          @if (submitted() && form.controls.date.invalid) {
+            <span class="block text-xs text-destructive">{{ i18n.t('اختاري التاريخ', 'Pick a date') }}</span>
+          }
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" (click)="paying.set(null)">{{ i18n.t('إلغاء', 'Cancel') }}</button>
+        <button type="submit" class="btn-primary">{{ i18n.t('حفظ الدفعة', 'Save payment') }}</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (deleting()) {
+  <app-dialog size="sm" [heading]="i18n.t('حذف الدفعة؟', 'Delete payment?')" (closed)="deleting.set(null)">
+    <p class="text-sm text-muted-foreground">
+      {{ i18n.t('سيعود المبلغ إلى المتبقي على الطالب.', "The amount goes back to the student's balance.") }}
+    </p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" (click)="deleting.set(null)">{{ i18n.t('إلغاء', 'Cancel') }}</button>
+      <button type="button" class="btn-danger" (click)="confirmDelete()">{{ i18n.t('حذف', 'Delete') }}</button>
+    </div>
+  </app-dialog>
+}

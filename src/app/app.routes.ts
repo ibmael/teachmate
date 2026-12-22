@@ -29,6 +29,25 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/schedule/schedule.component').then((m) => m.ScheduleComponent),
       },
+      {
+        path: 'payments',
+        loadComponent: () =>
+          import('./features/payments/payments.component').then((m) => m.PaymentsComponent),
+      },
+      {
+        path: 'reports',
+        loadComponent: () =>
+          import('./features/reports/reports.component').then((m) => m.ReportsComponent),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/settings/settings.component').then((m) => m.SettingsComponent),
+      },
+      {
+        path: '',
+        loadChildren: () => import('./features/content.routes').then((m) => m.contentRoutes),
+      },
     ],
   },
   {

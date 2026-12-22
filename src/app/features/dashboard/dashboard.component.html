@@ -10,9 +10,9 @@
           {{ teacherInitials() }}
         </span>
         <div class="min-w-0">
-          <p class="text-sm text-muted-foreground">{{ i18n.dayDate(nowRef()) }} 2026</p>
+          <p class="text-sm text-muted-foreground">{{ i18n.dayDate(nowRef()) }} {{ currentYear() }}</p>
           <h1 class="mt-1 text-3xl font-bold tracking-tight">
-            {{ i18n.t('مساء الخير، ' + teacherDisplayName(), 'Good evening, ' + teacherDisplayName()) }}
+            {{ greeting() }}{{ i18n.t('،', ',') }} {{ teacherDisplayName() }}
           </h1>
           <p class="mt-2 max-w-2xl text-sm text-muted-foreground">
             @if (todayLessons().length > 0) {
@@ -48,7 +48,7 @@
       <div class="flex flex-wrap gap-2">
         <button
           type="button"
-          (click)="notifyUpcomingFeature('الجدول الأسبوعي', 'Weekly schedule')"
+          routerLink="/schedule"
           class="inline-flex h-9 items-center justify-center gap-2 rounded-md border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent"
         >
           <svg lucideCalendarDays class="size-4" [strokeWidth]="1.8"></svg>
@@ -56,7 +56,7 @@
         </button>
         <button
           type="button"
-          (click)="notifyUpcomingFeature('مولّد أوراق العمل', 'Worksheet generator')"
+          routerLink="/worksheets"
           class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
           <svg lucideSparkles class="size-4" [strokeWidth]="1.8"></svg>
@@ -118,7 +118,7 @@
           {{ averageProgress() }}%
         </p>
         <p class="mt-1 text-xs text-muted-foreground">
-          {{ i18n.t('حتى', 'to') }} {{ i18n.month(currentMonth) }}
+          {{ i18n.t('حتى', 'to') }} {{ i18n.month(currentMonth()) }}
         </p>
       </div>
     </div>
@@ -140,7 +140,7 @@
             </div>
             <button
               type="button"
-              (click)="notifyUpcomingFeature('الجدول الأسبوعي', 'Schedule')"
+              routerLink="/schedule"
               class="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors hover:bg-accent"
             >
               <span>{{ i18n.t('الجدول', 'Schedule') }}</span>
@@ -172,7 +172,7 @@
 
                       <button
                         type="button"
-                        (click)="notifyUpcomingFeature('ملف الطالب', 'Student profile')"
+                        [routerLink]="['/students', student.id]"
                         class="flex min-w-0 items-center gap-3 text-start"
                       >
                         <span
@@ -191,7 +191,7 @@
                         <div class="min-w-0">
                           <p class="truncate text-sm font-semibold">{{ getStudentName(student) }}</p>
                           <p class="truncate text-xs text-muted-foreground">
-                            {{ getSubjectName(lesson.subject) }} · {{ i18n.d(lesson.topic) }} ·
+                            {{ getSubjectName(lesson.subject) }} · {{ lesson.topic ? i18n.d(lesson.topic) + ' · ' : '' }}
                             {{ lesson.duration }} {{ i18n.t('د', 'min') }}
                           </p>
                         </div>
@@ -233,7 +233,7 @@
                 </p>
                 <button
                   type="button"
-                  (click)="notifyUpcomingFeature('الجدول الأسبوعي', 'Schedule')"
+                  routerLink="/schedule"
                   class="mt-4 inline-flex h-8 items-center justify-center rounded-md border bg-background px-3 text-xs font-medium transition-colors hover:bg-accent"
                 >
                   {{ i18n.t('جدولة درس', 'Schedule a lesson') }}
@@ -276,7 +276,7 @@
 
                       <button
                         type="button"
-                        (click)="notifyUpcomingFeature('ملف الطالب', 'Student profile')"
+                        [routerLink]="['/students', student.id]"
                         class="flex min-w-0 items-center gap-3 text-start"
                       >
                         <span
@@ -295,7 +295,7 @@
                         <div class="min-w-0">
                           <p class="truncate text-sm font-semibold">{{ getStudentName(student) }}</p>
                           <p class="truncate text-xs text-muted-foreground">
-                            {{ getSubjectName(lesson.subject) }} · {{ i18n.d(lesson.topic) }} ·
+                            {{ getSubjectName(lesson.subject) }} · {{ lesson.topic ? i18n.d(lesson.topic) + ' · ' : '' }}
                             {{ lesson.duration }} {{ i18n.t('د', 'min') }}
                           </p>
                         </div>
@@ -344,7 +344,7 @@
             <div class="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                (click)="notifyUpcomingFeature('إضافة طالب', 'Add student')"
+                routerLink="/students" [queryParams]="{ add: 1 }"
                 class="group flex flex-col items-start gap-3 rounded-lg border bg-background p-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
               >
                 <span
@@ -357,7 +357,7 @@
 
               <button
                 type="button"
-                (click)="notifyUpcomingFeature('تسجيل دفعة', 'Record payment')"
+                routerLink="/payments"
                 class="group flex flex-col items-start gap-3 rounded-lg border bg-background p-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
               >
                 <span
@@ -370,7 +370,7 @@
 
               <button
                 type="button"
-                (click)="notifyUpcomingFeature('ورقة عمل جديدة', 'New worksheet')"
+                routerLink="/worksheets"
                 class="group flex flex-col items-start gap-3 rounded-lg border bg-background p-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
               >
                 <span
@@ -385,7 +385,7 @@
 
               <button
                 type="button"
-                (click)="notifyUpcomingFeature('التقارير الشهرية', 'Monthly report')"
+                routerLink="/reports"
                 class="group flex flex-col items-start gap-3 rounded-lg border bg-background p-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
               >
                 <span
@@ -399,7 +399,7 @@
 
             <button
               type="button"
-              (click)="notifyUpcomingFeature('بنك الأسئلة', 'Question bank')"
+              routerLink="/question-bank"
               class="group mt-2.5 flex w-full items-center justify-between rounded-lg border border-dashed px-4 py-2.5 text-sm transition-colors hover:border-solid hover:bg-accent"
             >
               <span class="flex items-center gap-2">
@@ -423,7 +423,7 @@
             </h2>
             <button
               type="button"
-              (click)="notifyUpcomingFeature('المدفوعات', 'Payments')"
+              routerLink="/payments"
               class="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors hover:bg-accent"
             >
               <span>{{ i18n.t('الكل', 'All') }}</span>
@@ -458,7 +458,7 @@
                         </p>
                         <button
                           type="button"
-                          (click)="sendReminder(student)"
+                          (click)="sendReminder(student, p)"
                           class="text-[11px] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                         >
                           {{ i18n.t('إرسال تذكير', 'Send reminder') }}
@@ -499,7 +499,7 @@
                   <li>
                     <button
                       type="button"
-                      (click)="notifyUpcomingFeature('ملف الطالب', 'Student profile')"
+                      [routerLink]="['/students', student.id]"
                       class="flex w-full gap-3 rounded-lg border p-3 text-start transition-colors hover:bg-accent"
                     >
                       <span

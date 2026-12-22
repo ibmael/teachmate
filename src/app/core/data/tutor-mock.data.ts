@@ -1,17 +1,13 @@
 import {
   GRADES,
   SUBJECTS,
-  SUBJECT_IDS,
   TEACH_LANGS,
   type Homework,
-  type HomeworkMark,
   type HomeworkStatus,
   type Lesson,
-  type LessonNote,
   type LessonStatus,
   type PayMethod,
   type Payment,
-  type PaymentStatus,
   type Settings,
   type Student,
   type SubjectId,
@@ -20,19 +16,16 @@ import {
 } from '../models/tutor.model';
 import { dayKey, hashString, monthKeyOf, uaeTime, zoned, type Lang } from '../utils/format.util';
 import { tr } from '../utils/i18n-dict.util';
+import { anchorMs } from '../utils/store.util';
 
+/** Made-up details shown until the teacher enters her own in Settings. */
 export const DEFAULT_SETTINGS: Settings = {
-  teacherNameAr: 'أ. هاجر الغندور',
-  teacherNameEn: 'Ms. Hager Elghandour',
-  whatsapp: '+20 100 482 6610',
-  photo: '',
+  teacherNameAr: 'أ. سارة أحمد',
+  teacherNameEn: 'Ms. Sara Ahmed',
+  whatsapp: '+20 100 000 0000',
   defaultRate: 750,
-  rates: {},
 };
 
-/** Fixed reference "now" for mock schedule/payment data: Sunday 29 Nov 2026, 5:10 PM UAE time. */
-export const NOW = uaeTime(2026, 10, 29, 17, 10);
-export const CURRENT_MONTH = '2026-11';
 const DAY = 86_400_000;
 
 export const TOPICS: Record<SubjectId, string[]> = {
@@ -362,11 +355,6 @@ export const studentName = (s: Pick<Student, 'name' | 'nameEn'>, lang: Lang): st
 export const subjectName = (id: SubjectId, lang: Lang): string =>
   lang === 'en' ? SUBJECTS[id].nameEn : SUBJECTS[id].name;
 
-export const subjectsLine = (lang: Lang): string =>
-  SUBJECT_IDS.map((id) =>
-    lang === 'en' ? SUBJECTS[id].nameEn : SUBJECTS[id].name.replace(/^ال/, ''),
-  ).join(' · ');
-
 export const gradeLabel = (g: number, lang: Lang = 'ar'): string => {
   const x = GRADES.find((v) => v.value === g);
   return lang === 'en' ? (x?.labelEn ?? `Grade ${g}`) : (x?.label ?? `الصف ${g}`);
@@ -377,13 +365,33 @@ export const teachLangOf = (s: Pick<Student, 'teachLang'>): TeachLang => s.teach
 export const teachLangLabel = (l: TeachLang, lang: Lang): string =>
   TEACH_LANGS.find((x) => x.id === l)?.[lang] ?? l;
 
-export const latestScore = (s: Student): number =>
-  [...s.progress].reverse().find((v) => v > 0) ?? 0;
+/** `n` months before `month`, then `month` itself, oldest first. */
+export function monthsBack(month: string, n: number): string[] {
+  const [y, m] = month.split('-').map(Number);
+  return Array.from({ length: n + 1 }, (_, i) => monthKeyOf(uaeTime(y!, m! - 1 - n + i, 1, 0)));
+}
 
-export const lessonRate = (s: Pick<Student, 'id' | 'rate'>, settings: Settings): number =>
-  settings.rates[s.id] ?? s.rate;
+/** Monthly quiz averages: the sample ones, overlaid with what the teacher entered. */
+export function scoresByMonth(s: Student): Map<string, number> {
+  const months = monthsBack(monthKeyOf(anchorMs()), s.progress.length - 1);
+  const out = new Map<string, number>();
+  s.progress.forEach((score, i) => {
+    if (score > 0) out.set(months[i]!, score);
+  });
+  for (const [month, score] of Object.entries(s.scores ?? {})) out.set(month, score);
+  return out;
+}
 
-const FORCED_CANCELED = new Set(['sultan-2026-11-26-1', 'rashid-2026-11-17-0', 'aisha-2026-12-02-1']);
+export const latestScore = (s: Student): number => {
+  const latest = [...scoresByMonth(s)].reduce<[string, number] | null>(
+    (a, b) => (!a || b[0] > a[0] ? b : a),
+    null,
+  );
+  return latest?.[1] ?? 0;
+};
+
+export const rateForMonth = (s: Student, month: string): number =>
+  s.rateHistory?.find((h) => month < h.until)?.rate ?? s.rate;
 
 export function weekStart(ms: number): number {
   const d = zoned(ms, 'uae');
@@ -395,14 +403,16 @@ export function lessonsBetween(
   from: number,
   to: number,
   students: readonly Student[],
-  nowMs: number = NOW,
+  nowMs: number,
 ): Lesson[] {
   const out: Lesson[] = [];
+  const anchor = anchorMs();
   for (let t = from; t < to; t += DAY) {
     const d = zoned(t, 'uae');
     const dow = d.getUTCDay();
     for (const s of students) {
-      s.slots.forEach((slot, i) => {
+      const slots = s.slotHistory?.find((h) => t < h.until)?.slots ?? s.slots;
+      slots.forEach((slot, i) => {
         if (slot.day !== dow) return;
         const start = uaeTime(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), slot.hour, slot.minute);
         if (s.since && dayKey(start) < dayKey(s.since)) return;
@@ -410,12 +420,11 @@ export function lessonsBetween(
         const end = start + slot.duration * 60_000;
         const week = Math.floor(start / (7 * DAY));
         const topics = TOPICS[slot.subject];
-        const topic = topics[(week + i + s.grade) % topics.length] ?? '';
+        // Planned topic; students added by the teacher start without a plan.
+        const topic = s.since ? '' : (topics[(week + i + s.grade) % topics.length] ?? '');
         let status: LessonStatus = end <= nowMs ? 'done' : start <= nowMs ? 'live' : 'upcoming';
-        if (
-          FORCED_CANCELED.has(id) ||
-          (!s.since && status === 'done' && dayKey(start) !== dayKey(nowMs) && hashString(id) % 11 === 0)
-        ) {
+        // Sample history: a few past lessons were canceled.
+        if (!s.since && dayKey(start) < dayKey(anchor) && hashString(id) % 11 === 0) {
           status = 'canceled';
         }
         out.push({ id, studentId: s.id, subject: slot.subject, start, duration: slot.duration, status, topic });
@@ -425,17 +434,10 @@ export function lessonsBetween(
   return out.sort((a, b) => a.start - b.start);
 }
 
-export const todayStart = (nowMs: number = NOW): number => {
+export const todayStart = (nowMs: number): number => {
   const d = zoned(nowMs, 'uae');
   return uaeTime(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0);
 };
-export const todaysLessons = (students: readonly Student[]): Lesson[] =>
-  lessonsBetween(todayStart(), todayStart() + DAY, students);
-
-export const upcomingLessons = (n: number, students: readonly Student[]): Lesson[] =>
-  lessonsBetween(todayStart() + DAY, todayStart() + 8 * DAY, students)
-    .filter((l) => l.status === 'upcoming')
-    .slice(0, n);
 
 const NOTE_TEMPLATES: Record<Lang, string[]> = {
   ar: [
@@ -459,33 +461,18 @@ const CANCELED_NOTE: Record<Lang, string> = {
   en: "Lesson canceled at the parent's request — to be made up this week.",
 };
 
-export function notesForStudent(s: Student, lang: Lang = 'ar'): LessonNote[] {
-  return lessonsBetween(todayStart() - 35 * DAY, todayStart() + 7 * DAY, [s])
-    .filter((l) => l.status === 'done' || l.status === 'canceled')
-    .reverse()
-    .map((l) => {
-      const h = hashString(l.id);
-      const tpl = NOTE_TEMPLATES[lang][h % NOTE_TEMPLATES[lang].length] ?? '';
-      const weak = s.weakPoints.length
-        ? tr(s.weakPoints[h % s.weakPoints.length] ?? '', lang)
-        : tr(l.topic, lang);
-      const text =
-        l.status === 'canceled'
-          ? CANCELED_NOTE[lang]
-          : tpl
-              .replace('{topic}', tr(l.topic, lang))
-              .replace('{weak}', weak)
-              .replace('{score}', String(6 + (h % 5)));
-      return {
-        id: l.id,
-        date: l.start,
-        subject: l.subject,
-        topic: l.topic,
-        text,
-        rating: 3 + (h % 3),
-        canceled: l.status === 'canceled',
-      };
-    });
+export function sampleNote(l: Lesson, s: Student, lang: Lang): { text: string; rating: number } {
+  if (l.status === 'canceled') return { text: CANCELED_NOTE[lang], rating: 0 };
+  const h = hashString(l.id);
+  const tpl = NOTE_TEMPLATES[lang][h % NOTE_TEMPLATES[lang].length] ?? '';
+  const weak = tr(s.weakPoints[h % (s.weakPoints.length || 1)] ?? l.topic, lang);
+  return {
+    text: tpl
+      .replace('{topic}', tr(l.topic, lang))
+      .replace('{weak}', weak)
+      .replace('{score}', String(6 + (h % 5))),
+    rating: 3 + (h % 3),
+  };
 }
 
 const HW_TITLES: Record<Lang, string[]> = {
@@ -493,16 +480,16 @@ const HW_TITLES: Record<Lang, string[]> = {
   en: ['Worksheet', 'Practice problems', 'Lesson summary', 'Past exam questions'],
 };
 
-export function homeworkForStudent(s: Student, lang: Lang = 'ar'): Homework[] {
+export function sampleHomework(s: Student, lang: Lang, nowMs: number): Homework[] {
   if (s.since) return [];
   const items: Homework[] = [];
   for (let i = 0; i < 9; i++) {
     const subject = s.subjects[i % s.subjects.length] ?? 'chemistry';
     const topic = TOPICS[subject][(i * 3 + s.grade) % TOPICS[subject].length] ?? '';
-    const due = todayStart() + (2 - i * 7) * DAY + 18 * 3_600_000;
+    const due = todayStart(anchorMs()) + (2 - i * 7) * DAY + 18 * 3_600_000;
     const id = `${s.id}-hw-${i}`;
     const h = hashString(id);
-    let status: HomeworkStatus = due > NOW ? 'pending' : 'complete';
+    let status: HomeworkStatus = due > nowMs ? 'pending' : due > anchorMs() ? 'review' : 'complete';
     if (s.id === 'aisha' && (i === 1 || i === 2)) status = 'none';
     else if (status === 'complete' && i === 1 && h % 3 === 0) status = 'review';
     else if (status === 'complete' && h % 7 === 0) status = 'none';
@@ -519,71 +506,15 @@ export function homeworkCounts(list: readonly Homework[]) {
   return c;
 }
 
-const PAY_METHODS: { id: PayMethod; ar: string; en: string }[] = [
+export const PAY_METHODS: { id: PayMethod; ar: string; en: string }[] = [
   { id: 'instapay', ar: 'إنستاباي', en: 'InstaPay' },
   { id: 'vodafone', ar: 'فودافون كاش', en: 'Vodafone Cash' },
+  { id: 'bank', ar: 'تحويل بنكي', en: 'Bank transfer' },
+  { id: 'cash', ar: 'نقدًا', en: 'Cash' },
 ];
 
 export const methodLabel = (m: string, lang: Lang): string =>
   PAY_METHODS.find((x) => x.id === m)?.[lang] ?? m;
-
-const PAYMENT_MONTHS = ['2026-09', '2026-10', '2026-11'];
-const DUE_MS: Record<string, number> = {
-  '2026-09': uaeTime(2026, 8, 25, 12),
-  '2026-10': uaeTime(2026, 9, 25, 12),
-  '2026-11': uaeTime(2026, 10, 25, 12),
-};
-const NEXT_DUE = uaeTime(2026, 11, 1, 12);
-
-const NOV_STATUS: Record<string, PaymentStatus> = {
-  hamdan: 'paid',
-  maryam: 'paid',
-  sultan: 'overdue',
-  shamma: 'partial',
-  rashid: 'overdue',
-  aisha: 'pending',
-  khalifa: 'paid',
-  noura: 'paid',
-  abdullah: 'pending',
-  hessa: 'paid',
-};
-const METHOD_IDS: PayMethod[] = ['instapay', 'vodafone'];
-
-export function buildPayments(
-  students: readonly Student[],
-  settings: Settings = DEFAULT_SETTINGS,
-): Payment[] {
-  return PAYMENT_MONTHS.flatMap((month, mi) =>
-    students.flatMap((s): Payment[] => {
-      if (s.since && month < monthKeyOf(s.since)) return [];
-      const rate = lessonRate(s, settings);
-      const lessons = s.since
-        ? s.slots.length * 4
-        : s.slots.length * 4 - (hashString(s.id + month) % 2);
-      const amount = lessons * rate;
-      let base: PaymentStatus = s.since ? 'pending' : 'paid';
-      if (!s.since && month === '2026-11') base = NOV_STATUS[s.id] ?? 'paid';
-      if (month === '2026-10' && s.id === 'rashid') base = 'overdue';
-      const paid = base === 'paid' ? amount : base === 'partial' ? Math.round(amount / 2) : 0;
-      const status: PaymentStatus = paid >= amount ? 'paid' : paid > 0 ? 'partial' : base;
-      const p: Payment = {
-        studentId: s.id,
-        month,
-        lessons,
-        rate,
-        amount,
-        paid,
-        status,
-        dueMs: base === 'pending' ? NEXT_DUE : (DUE_MS[month] ?? NEXT_DUE),
-      };
-      if (paid > 0) {
-        p.paidOnMs = uaeTime(2026, 8 + mi, 18 + (hashString(s.id) % 8), 12);
-        p.method = METHOD_IDS[hashString(s.id + month) % METHOD_IDS.length] ?? 'instapay';
-      }
-      return [p];
-    }),
-  );
-}
 
 export function unpaidBalances(list: readonly Payment[]): UnpaidBalance[] {
   return list

@@ -320,7 +320,7 @@
                     {{ getSubjectLabel(n.subject) }}
                   </span>
                   <span>{{ i18n.d(n.topic) }}</span>
-                  @if (!n.canceled) {
+                  @if (!n.canceled && n.rating) {
                     <span
                       class="flex items-center gap-0.5"
                       [attr.aria-label]="
@@ -340,12 +340,69 @@
                     </span>
                   }
                 </div>
-                <p
-                  class="mt-1.5 text-sm leading-relaxed"
-                  [class.text-muted-foreground]="n.canceled"
-                >
-                  {{ n.text }}
-                </p>
+                @if (editingNoteId() === n.id) {
+                  <div class="mt-2 space-y-2">
+                    <textarea
+                      rows="3"
+                      maxlength="1000"
+                      class="field-area"
+                      [value]="noteText()"
+                      (input)="noteText.set($any($event.target).value)"
+                      [attr.aria-label]="i18n.t('ملاحظة الدرس', 'Lesson note')"
+                    ></textarea>
+                    <div class="flex flex-wrap items-center gap-2">
+                      @for (starIdx of starIndexes; track starIdx) {
+                        <button
+                          type="button"
+                          (click)="noteRating.set(starIdx + 1)"
+                          [attr.aria-pressed]="noteRating() === starIdx + 1"
+                          [attr.aria-label]="i18n.t('تقييم ' + (starIdx + 1), 'Rate ' + (starIdx + 1))"
+                        >
+                          <svg
+                            lucideStar
+                            class="size-5"
+                            [class.fill-foreground]="starIdx < noteRating()"
+                            [class.text-border]="starIdx >= noteRating()"
+                            [strokeWidth]="1.8"
+                          ></svg>
+                        </button>
+                      }
+                      <button type="button" class="btn ms-auto" (click)="editingNoteId.set(null)">
+                        {{ i18n.t('إلغاء', 'Cancel') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-primary"
+                        [disabled]="!noteText().trim()"
+                        (click)="saveNote()"
+                      >
+                        {{ i18n.t('حفظ', 'Save') }}
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  @if (n.text || n.canceled) {
+                    <p
+                      class="mt-1.5 text-sm leading-relaxed"
+                      [class.text-muted-foreground]="n.canceled"
+                    >
+                      {{ n.text || i18n.t('أُلغي الدرس.', 'Lesson canceled.') }}
+                    </p>
+                  }
+                  @if (!n.canceled) {
+                    <button
+                      type="button"
+                      (click)="editNote(n)"
+                      class="mt-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline print:hidden"
+                    >
+                      {{
+                        n.text
+                          ? i18n.t('تعديل الملاحظة', 'Edit note')
+                          : i18n.t('اكتبي ملاحظة عن الدرس', 'Write a note')
+                      }}
+                    </button>
+                  }
+                }
               </li>
             }
           </ol>
@@ -405,12 +462,28 @@
                       <span>{{ i18n.t('التسليم', 'Due') }} {{ i18n.date(h.due) }}</span>
                     </p>
                   </div>
-                  <span
-                    class="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs font-medium text-foreground"
-                  >
-                    <span class="size-1.5 shrink-0 rounded-full" [class]="getHwStatusDot(h.status)"></span>
-                    {{ getHwStatusLabel(h.status) }}
-                  </span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="pill">
+                      <span class="size-1.5 shrink-0 rounded-full" [class]="getHwStatusDot(h.status)"></span>
+                      {{ getHwStatusLabel(h.status) }}
+                    </span>
+                    @if (h.status !== 'pending') {
+                      <select
+                        class="h-8 rounded-md border border-input bg-background px-2 text-xs print:hidden"
+                        [attr.aria-label]="i18n.t('تقييم الواجب', 'Mark homework')"
+                        (change)="markHomework(h.id, $any($event.target).value)"
+                      >
+                        <option value="" disabled [selected]="h.status === 'review'">
+                          {{ i18n.t('قيّمي…', 'Mark…') }}
+                        </option>
+                        @for (m of hwMarks; track m) {
+                          <option [value]="m" [selected]="h.status === m">
+                            {{ getHwStatusLabel(m) }}
+                          </option>
+                        }
+                      </select>
+                    }
+                  </div>
                 </li>
               }
             </ul>
@@ -438,13 +511,20 @@
       <!-- Tab: Payments -->
       @if (activeTab() === 'payments') {
         @if (payments().length > 0) {
+          <a
+            routerLink="/payments"
+            [queryParams]="{ student: s.id }"
+            class="mb-1 inline-block text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {{ i18n.t('تسجيل دفعة أو عرض التفاصيل', 'Record a payment or see details') }}
+          </a>
           <ul class="divide-y">
             @for (p of payments(); track p.month) {
               <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
                 <div class="min-w-0">
                   <p class="text-sm font-medium">{{ i18n.month(p.month) }}</p>
                   <p class="text-xs text-muted-foreground">
-                    {{ p.lessons }} {{ i18n.t('حصة', 'lessons') }} × {{ i18n.money(s.rate) }}
+                    {{ p.lessons }} {{ i18n.t('حصة', 'lessons') }} × {{ i18n.money(p.rate) }}
                     @if (p.paidOnMs) {
                       · {{ i18n.t('دُفع', 'paid') }} {{ i18n.date(p.paidOnMs) }}
                       @if (p.method) {
@@ -491,21 +571,12 @@
 
     <!-- Delete Confirmation Dialog -->
     @if (deleteConfirmOpen()) {
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-xs"
-        (click)="closeDeleteConfirm()"
-        role="alertdialog"
-        aria-modal="true"
-        [attr.aria-label]="i18n.t('تأكيد حذف الطالب', 'Confirm delete student')"
+      <app-dialog
+        size="sm"
+        [heading]="i18n.t('حذف ملف الطالب؟', 'Delete student profile?')"
+        (closed)="closeDeleteConfirm()"
       >
-        <div
-          (click)="$event.stopPropagation()"
-          class="w-full max-w-md rounded-xl border bg-background p-6 shadow-lift animate-rise"
-        >
-          <h2 class="text-lg font-semibold">
-            {{ i18n.t('حذف ملف الطالب؟', 'Delete student profile?') }}
-          </h2>
-          <p class="mt-2 text-sm text-muted-foreground">
+          <p class="text-sm text-muted-foreground">
             {{
               i18n.t(
                 'هل أنت متأكدة من حذف ملف ' + displayName() + '؟ لا يمكن التراجع عن هذا الإجراء.',
@@ -513,7 +584,7 @@
               )
             }}
           </p>
-          <div class="mt-5 flex justify-end gap-2">
+          <div class="dialog-actions">
             <button
               type="button"
               (click)="closeDeleteConfirm()"
@@ -529,8 +600,7 @@
               {{ i18n.t('تأكيد الحذف', 'Delete') }}
             </button>
           </div>
-        </div>
-      </div>
+      </app-dialog>
     }
   </div>
 }

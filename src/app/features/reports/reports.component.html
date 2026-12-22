@@ -1,0 +1,199 @@
+<div class="mx-auto max-w-4xl space-y-6">
+  <div class="print:hidden">
+    <h1 class="text-2xl font-bold tracking-tight">{{ i18n.t('التقارير الشهرية', 'Monthly reports') }}</h1>
+    <p class="mt-1 text-sm text-muted-foreground">
+      {{ i18n.t('تقرير جاهز لولي الأمر من الدروس والواجبات والدرجات.', 'A report for parents, built from lessons, homework and scores.') }}
+    </p>
+  </div>
+
+  @if (report(); as r) {
+    <div class="flex flex-wrap items-center gap-2 print:hidden">
+      <select class="field w-auto!" [attr.aria-label]="i18n.t('الطالب', 'Student')" (change)="setStudent($any($event.target).value)">
+        @for (s of students(); track s.id) {
+          <option [value]="s.id" [selected]="student()?.id === s.id">{{ s.name }}</option>
+        }
+      </select>
+      <select class="field w-auto!" [attr.aria-label]="i18n.t('الشهر', 'Month')" (change)="month.set($any($event.target).value)">
+        @for (m of months(); track m) {
+          <option [value]="m" [selected]="month() === m">{{ i18n.month(m) }}</option>
+        }
+      </select>
+      <div class="ms-auto flex gap-2">
+        <button type="button" class="btn" (click)="send()">
+          <svg lucideMessageCircle class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('ملخص واتساب', 'WhatsApp summary') }}
+        </button>
+        <button type="button" class="btn-primary" (click)="print()">
+          <svg lucidePrinter class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('طباعة / PDF', 'Print / PDF') }}
+        </button>
+      </div>
+    </div>
+
+    <section class="panel grid gap-4 p-5 sm:grid-cols-[10rem_minmax(0,1fr)] print:hidden">
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('متوسط درجات الشهر %', 'Average score %') }}</span>
+        <input
+          #scoreInput
+          type="number"
+          min="0"
+          max="100"
+          class="field font-normal"
+          [value]="r.score ?? ''"
+          (change)="saveScore(scoreInput)"
+        />
+      </label>
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('تعليق المعلمة', "Teacher's comment") }}</span>
+        <textarea
+          rows="3"
+          maxlength="1000"
+          class="field-area font-normal"
+          [value]="comment()"
+          (input)="comment.set($any($event.target).value)"
+          (change)="saveComment()"
+          [placeholder]="i18n.t('يظهر في التقرير، ويُحفظ تلقائيًا', 'Shown on the report, saved automatically')"
+        ></textarea>
+      </label>
+    </section>
+
+    <article class="panel space-y-6 p-5 sm:p-8 print:border-0 print:p-0 print:shadow-none">
+      <header class="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+        <div>
+          <p class="text-sm text-muted-foreground">
+            {{ i18n.t('تقرير شهري', 'Monthly report') }} · {{ i18n.month(month()) }}
+          </p>
+          <h2 class="mt-1 text-2xl font-bold">{{ r.name }}</h2>
+          <p class="text-sm text-muted-foreground">{{ r.grade }}</p>
+        </div>
+        <div class="text-end text-sm">
+          <p class="font-semibold">{{ teacher() }}</p>
+          <p class="text-muted-foreground">{{ teacherTitle() }}</p>
+          <p class="text-muted-foreground"><bdi dir="ltr">{{ settings.settings().whatsapp }}</bdi></p>
+        </div>
+      </header>
+
+      <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4 print:grid-cols-4">
+        <div class="rounded-lg border p-3">
+          <dt class="text-xs text-muted-foreground">{{ i18n.t('دروس تمت', 'Lessons held') }}</dt>
+          <dd class="mt-1 text-xl font-bold tabular-nums">{{ r.held.length }}</dd>
+        </div>
+        <div class="rounded-lg border p-3">
+          <dt class="text-xs text-muted-foreground">{{ i18n.t('الدروس التي تمت من المجدول', 'Held of scheduled') }}</dt>
+          <dd class="mt-1 text-xl font-bold tabular-nums">{{ r.attendance === null ? '—' : r.attendance + '%' }}</dd>
+        </div>
+        <div class="rounded-lg border p-3">
+          <dt class="text-xs text-muted-foreground">{{ i18n.t('متوسط الدرجات', 'Average score') }}</dt>
+          <dd class="mt-1 text-xl font-bold tabular-nums">
+            {{ r.score === null ? '—' : r.score + '%' }}
+            @if (r.delta !== null) {
+              <bdi
+                dir="ltr"
+                class="text-xs font-medium"
+                [class.text-success]="r.delta > 0"
+                [class.text-destructive]="r.delta < 0"
+                >{{ r.delta > 0 ? '+' : '' }}{{ r.delta }}</bdi
+              >
+            }
+          </dd>
+        </div>
+        <div class="rounded-lg border p-3">
+          <dt class="text-xs text-muted-foreground">{{ i18n.t('الرسوم', 'Fees') }}</dt>
+          <dd class="mt-1 text-sm font-semibold">
+            @if (r.bill; as bill) {
+              <span class="tabular-nums">{{ i18n.money(bill.amount) }}</span>
+              <span class="block text-xs font-normal text-muted-foreground">{{ payMeta[bill.status][i18n.lang()] }}</span>
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+      </dl>
+
+      @if (r.topics.length) {
+        <section>
+          <h3 class="mb-2 font-semibold">{{ i18n.t('الموضوعات', 'Topics covered') }}</h3>
+          <ul class="flex flex-wrap gap-1.5">
+            @for (t of r.topics; track t) {
+              <li class="pill">{{ t }}</li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (r.homeworkTotal) {
+        <section>
+          <h3 class="mb-2 font-semibold">{{ i18n.t('الواجبات', 'Homework') }}</h3>
+          <ul class="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            @for (key of hwKeys; track key) {
+              @if (r.homework[key]) {
+                <li class="flex items-center gap-1.5">
+                  <span class="size-1.5 rounded-full" [class]="hwMeta[key].dot"></span>
+                  {{ hwMeta[key][i18n.lang()] }}: <strong class="tabular-nums">{{ r.homework[key] }}</strong>
+                </li>
+              }
+            }
+          </ul>
+        </section>
+      }
+
+      @if (r.strengths.length || r.weakPoints.length) {
+        <div class="grid gap-6 sm:grid-cols-2 print:grid-cols-2">
+          <section>
+            <h3 class="mb-2 font-semibold">{{ i18n.t('نقاط القوة', 'Strengths') }}</h3>
+            <ul class="list-inside list-disc text-sm">
+              @for (x of r.strengths; track x) {
+                <li>{{ x }}</li>
+              } @empty {
+                <li class="list-none">—</li>
+              }
+            </ul>
+          </section>
+          <section>
+            <h3 class="mb-2 font-semibold">{{ i18n.t('تحتاج تركيزًا', 'Needs focus') }}</h3>
+            <ul class="list-inside list-disc text-sm">
+              @for (x of r.weakPoints; track x) {
+                <li>{{ x }}</li>
+              } @empty {
+                <li class="list-none">—</li>
+              }
+            </ul>
+          </section>
+        </div>
+      }
+
+      @if (r.notes.length) {
+        <section>
+          <h3 class="mb-2 font-semibold">{{ i18n.t('ملاحظات الدروس', 'Lesson notes') }}</h3>
+          <ul class="divide-y text-sm">
+            @for (n of r.notes; track n.id) {
+              <li class="break-inside-avoid py-2">
+                <span class="font-medium">{{ i18n.date(n.date) }} · {{ subjectLabel(n.subject) }}</span>
+                <p class="text-muted-foreground">{{ n.text }}</p>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (comment().trim()) {
+        <section class="break-inside-avoid rounded-lg border bg-muted/40 p-4">
+          <h3 class="mb-1 font-semibold">{{ i18n.t('تعليق المعلمة', "Teacher's comment") }}</h3>
+          <p class="text-sm whitespace-pre-line">{{ comment() }}</p>
+        </section>
+      }
+
+      @if (!r.held.length && !r.canceled) {
+        <p class="text-sm text-muted-foreground">
+          {{ i18n.t('لا توجد دروس منتهية في هذا الشهر.', 'No finished lessons in this month.') }}
+        </p>
+      }
+    </article>
+  } @else {
+    <div class="flex flex-col items-center rounded-xl border border-dashed py-16 text-center">
+      <svg lucideFileBarChart class="mb-3 size-6 text-muted-foreground" [strokeWidth]="1.6"></svg>
+      <p class="font-semibold">{{ i18n.t('لا يوجد طلاب بعد', 'No students yet') }}</p>
+      <a routerLink="/students" [queryParams]="{ add: 1 }" class="btn mt-4">{{ i18n.t('إضافة طالب', 'Add student') }}</a>
+    </div>
+  }
+</div>

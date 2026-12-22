@@ -100,6 +100,17 @@ export function monthKeyOf(ms: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+/** First instant of a YYYY-MM month, UAE time. */
+export function monthStartMs(key: string): number {
+  const [y, m] = key.split('-').map(Number);
+  return uaeTime(y!, m! - 1, 1, 0);
+}
+
+export function nextMonthKey(key: string): string {
+  const [y, m] = key.split('-').map(Number);
+  return monthKeyOf(uaeTime(y!, m!, 1, 0));
+}
+
 export function fmtNumber(n: number): string {
   return Math.round(n)
     .toString()
@@ -113,6 +124,22 @@ export function fmtMoney(n: number, lang: Lang = 'ar'): string {
 export function dayKey(ms: number): string {
   const d = zoned(ms, 'uae');
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+export function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const item of items) {
+    const k = key(item);
+    const group = out.get(k);
+    if (group) group.push(item);
+    else out.set(k, [item]);
+  }
+  return out;
+}
+
+/** Works on plain http too, unlike crypto.randomUUID(). */
+export function newId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export function hashString(s: string): number {

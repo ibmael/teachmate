@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   computed,
   inject,
   signal,
@@ -45,6 +44,7 @@ import {
   monthName,
   zoned,
 } from '../../core/utils/format.util';
+import { DialogComponent } from '../../shared/components/dialog/dialog.component';
 import { LessonFormDialogComponent } from './components/lesson-form-dialog/lesson-form-dialog.component';
 
 const DAY = 86_400_000;
@@ -75,6 +75,7 @@ export const SUBJECT_ICONS: Record<SubjectId, LucideIconData> = {
     LucideCheck,
     LucideX,
     LucideClock,
+    DialogComponent,
     LessonFormDialogComponent,
   ],
   templateUrl: './schedule.component.html',
@@ -309,20 +310,19 @@ export class ScheduleComponent {
     );
   }
 
+  protected restoreLesson(lesson: Lesson): void {
+    // Canceled sample lessons have no teacher status to undo, so past ones are marked done.
+    if (lesson.start < this.clock.now()) this.lessonRepo.markDone(lesson.id);
+    else this.lessonRepo.restoreLesson(lesson.id);
+    this.selectedLesson.set(null);
+    this.notice.show(this.i18n.t('تمت إعادة الدرس', 'Lesson restored'));
+  }
+
   protected onLessonAdded(): void {
     this.showAddDialog.set(false);
     this.notice.show(
       this.i18n.t('تمت إضافة الدرس ✓', 'Lesson added ✓'),
     );
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.showAddDialog()) {
-      this.showAddDialog.set(false);
-    } else if (this.selectedLesson()) {
-      this.selectedLesson.set(null);
-    }
   }
 
   // ── Utility ───────────────────────────────────────────────────────

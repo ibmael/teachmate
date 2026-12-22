@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   LucideAlarmClock,
   LucideArrowUpRight,
@@ -25,9 +26,6 @@ import {
 } from '@lucide/angular';
 
 import {
-  CURRENT_MONTH,
-  DEFAULT_SETTINGS,
-  buildPayments,
   latestScore,
   studentName,
   subjectName,
@@ -42,13 +40,17 @@ import {
   type PaymentStatus,
   type Student,
   type SubjectId,
+  type UnpaidBalance,
   SUBJECTS,
 } from '../../core/models/tutor.model';
 import { LessonRepository } from '../../core/repositories/lesson.repository';
+import { PaymentRepository } from '../../core/repositories/payment.repository';
 import { StudentRepository } from '../../core/repositories/student.repository';
 import { ClockService } from '../../core/services/clock.service';
 import { I18nService } from '../../core/services/i18n.service';
-import { NoticeService } from '../../core/services/notice.service';
+import { SettingsService } from '../../core/services/settings.service';
+import { feeReminderText, initials, openWhatsApp } from '../../core/utils/contact.util';
+import { monthKeyOf, zoned } from '../../core/utils/format.util';
 
 const SUBJECT_ICONS: Record<SubjectId, LucideIconData> = {
   science: LucideMicroscope.icon,
@@ -68,6 +70,7 @@ const LESSON_STATUS_META: Record<LessonStatus, { ar: string; en: string; dot: st
 @Component({
   selector: 'app-dashboard',
   imports: [
+    RouterLink,
     LucideDynamicIcon,
     LucideAlarmClock,
     LucideArrowUpRight,
@@ -94,42 +97,46 @@ export class DashboardComponent {
   private readonly clock = inject(ClockService);
   private readonly lessonRepo = inject(LessonRepository);
   private readonly studentRepo = inject(StudentRepository);
-  private readonly noticeService = inject(NoticeService);
+  private readonly paymentRepo = inject(PaymentRepository);
+  private readonly settings = inject(SettingsService);
 
   protected readonly nowRef = this.clock.now;
-  protected readonly currentMonth = CURRENT_MONTH;
+  protected readonly currentMonth = computed(() => monthKeyOf(this.clock.minute()));
+  protected readonly currentYear = computed(() => this.currentMonth().slice(0, 4));
+  /** By Egypt time, where the teacher is. */
+  protected readonly greeting = computed(() =>
+    zoned(this.clock.minute(), 'egypt').getUTCHours() < 12
+      ? this.i18n.t('صباح الخير', 'Good morning')
+      : this.i18n.t('مساء الخير', 'Good evening'),
+  );
 
   private readonly studentMap = computed(
     () => new Map<string, Student>(this.studentRepo.students().map((s) => [s.id, s])),
   );
 
   protected readonly teacherDisplayName = computed(() =>
-    teacherName(DEFAULT_SETTINGS, this.i18n.lang()),
+    teacherName(this.settings.settings(), this.i18n.lang()),
   );
-  protected readonly teacherInitials = computed(() =>
-    this.i18n.lang() === 'en' ? 'HE' : 'هغ',
-  );
+  protected readonly teacherInitials = computed(() => initials(this.teacherDisplayName()));
 
   protected readonly todayLessons = computed(() => {
-    const start = todayStart(this.clock.now());
+    const start = todayStart(this.clock.minute());
     return this.lessonRepo.getLessons(start, start + 86_400_000);
   });
   protected readonly upcomingList = computed(() => {
-    const start = todayStart(this.clock.now());
+    const start = todayStart(this.clock.minute());
     return this.lessonRepo
       .getLessons(start + 86_400_000, start + 8 * 86_400_000)
       .filter((l) => l.status === 'upcoming')
       .slice(0, 5);
   });
-  protected readonly unpaidList = computed(() =>
-    unpaidBalances(buildPayments(this.studentRepo.students())),
-  );
+  protected readonly unpaidList = computed(() => unpaidBalances(this.paymentRepo.bills()));
   protected readonly followUpStudents = computed(() =>
     this.studentRepo.students().filter((s) => Boolean(s.followUp)),
   );
 
   protected readonly weekLessons = computed(() => {
-    const ws = weekStart(this.clock.now());
+    const ws = weekStart(this.clock.minute());
     return this.lessonRepo.getLessons(ws, ws + 7 * 86_400_000);
   });
 
@@ -214,36 +221,21 @@ export class DashboardComponent {
     return this.i18n.t('متأخر', 'overdue');
   }
 
-  protected getInitials(name: string): string {
-    const words = name
-      .replace(/^(أ\.|Ms\.|Mr\.|Dr\.)\s*/, '')
-      .split(' ')
-      .filter(Boolean);
-    const first = words[0]?.[0] ?? '';
-    const second = words[1]?.replace(/^(ال|Al\s?)/, '')[0] ?? '';
-    return (first + second).toUpperCase();
-  }
+  protected readonly getInitials = initials;
 
-  protected sendReminder(student: Student): void {
-    const parentName = this.i18n.d(student.parent.name);
-    this.noticeService.show(
-      this.i18n.t(
-        `تم إرسال تذكير إلى ${student.parent.name}`,
-        `Reminder sent to ${parentName}`,
-      ),
-      this.i18n.t(
-        `عبر واتساب من ${DEFAULT_SETTINGS.whatsapp} (نموذج تجريبي)`,
-        `Via WhatsApp from ${DEFAULT_SETTINGS.whatsapp} (prototype)`,
-      ),
-    );
-  }
-
-  protected notifyUpcomingFeature(arTitle: string, enTitle: string): void {
-    this.noticeService.show(
-      this.i18n.t(`${arTitle} — قريبًا`, `${enTitle} — Coming soon`),
-      this.i18n.t(
-        'سيتم بناء هذه الميزة في الخطوات القادمة.',
-        'This feature will be implemented in an upcoming step.',
+  protected sendReminder(student: Student, bill: UnpaidBalance): void {
+    const lang = this.i18n.lang();
+    openWhatsApp(
+      student.parent.phone,
+      feeReminderText(
+        {
+          parent: this.i18n.d(student.parent.name),
+          student: this.getStudentName(student),
+          month: this.i18n.month(bill.month),
+          balance: this.i18n.money(bill.balance),
+          teacher: this.teacherDisplayName(),
+        },
+        lang,
       ),
     );
   }

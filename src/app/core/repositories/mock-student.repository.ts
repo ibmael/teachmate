@@ -1,21 +1,28 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
 
-import { CURRENT_MONTH, INITIAL_STUDENTS, todayStart } from '../data/tutor-mock.data';
+import { INITIAL_STUDENTS, todayStart } from '../data/tutor-mock.data';
 import type { CreateStudentInput, Student, UpdateStudentInput } from '../models/tutor.model';
+import { monthKeyOf } from '../utils/format.util';
+import { createStore } from '../utils/store.util';
 import { StudentRepository } from './student.repository';
 
+/** Students kept in the browser, starting from the sample list. */
 @Injectable()
 export class MockStudentRepository extends StudentRepository {
-  private readonly studentsState = signal<readonly Student[]>(INITIAL_STUDENTS);
+  private readonly store = createStore<readonly Student[]>(
+    'ta-students',
+    () => INITIAL_STUDENTS,
+    Array.isArray,
+  );
 
-  override readonly students = this.studentsState.asReadonly();
+  override readonly students = this.store.value;
 
   override getAll(): readonly Student[] {
-    return this.studentsState();
+    return this.students();
   }
 
   override getById(id: string): Student | undefined {
-    return this.studentsState().find((s) => s.id === id);
+    return this.students().find((s) => s.id === id);
   }
 
   override create(input: CreateStudentInput): Student {
@@ -23,20 +30,20 @@ export class MockStudentRepository extends StudentRepository {
     const created: Student = {
       ...input,
       id,
-      startedAt: CURRENT_MONTH,
-      weakPoints: [],
-      strengths: [],
-      progress: [0, 0, 0, 0, 0, 0],
+      startedAt: monthKeyOf(Date.now()),
+      progress: [],
       attendance: 100,
-      since: todayStart(),
+      since: todayStart(Date.now()),
     };
-    this.studentsState.update((list) => [created, ...list]);
+    this.store.update((list) => [created, ...list]);
     return created;
   }
 
   override update(id: string, input: UpdateStudentInput): Student | undefined {
     let updated: Student | undefined;
-    this.studentsState.update((list) =>
+    const today = todayStart(Date.now());
+    const month = monthKeyOf(today);
+    this.store.update((list) =>
       list.map((student) => {
         if (student.id !== id) return student;
         updated = {
@@ -46,6 +53,19 @@ export class MockStudentRepository extends StudentRepository {
           subjects: input.subjects ? [...input.subjects] : student.subjects,
           slots: input.slots ? input.slots.map((slot) => ({ ...slot })) : student.slots,
         };
+        // Changes apply from today (times) or this month (price); the past keeps its old values.
+        // History is ordered oldest first, and a second change in the same period adds nothing.
+        const slotHistory = student.slotHistory ?? [];
+        if (
+          JSON.stringify(updated.slots) !== JSON.stringify(student.slots) &&
+          slotHistory.at(-1)?.until !== today
+        ) {
+          updated.slotHistory = [...slotHistory, { until: today, slots: student.slots }];
+        }
+        const rateHistory = student.rateHistory ?? [];
+        if (updated.rate !== student.rate && rateHistory.at(-1)?.until !== month) {
+          updated.rateHistory = [...rateHistory, { until: month, rate: student.rate }];
+        }
         return updated;
       }),
     );
@@ -53,8 +73,8 @@ export class MockStudentRepository extends StudentRepository {
   }
 
   override delete(id: string): boolean {
-    const before = this.studentsState().length;
-    this.studentsState.update((list) => list.filter((s) => s.id !== id));
-    return this.studentsState().length < before;
+    const before = this.students().length;
+    this.store.update((list) => list.filter((s) => s.id !== id));
+    return this.students().length < before;
   }
 }

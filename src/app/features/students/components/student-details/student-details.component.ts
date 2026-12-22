@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   computed,
   inject,
   input,
@@ -25,54 +24,46 @@ import {
   LucideWallet,
 } from '@lucide/angular';
 
+import { HW_STATUS_META, PAY_STATUS_META } from '../../../../core/data/labels.data';
 import {
-  buildPayments,
   gradeLabel,
   homeworkCounts,
-  homeworkForStudent,
   latestScore,
   methodLabel,
-  notesForStudent,
+  monthsBack,
+  scoresByMonth,
   studentName,
   subjectName,
   teachLangLabel,
   teachLangOf,
 } from '../../../../core/data/tutor-mock.data';
 import {
-  PROGRESS_MONTH_INDEXES,
   SUBJECTS,
+  type HomeworkMark,
   type HomeworkStatus,
+  type LessonNote,
   type PaymentStatus,
   type Student,
   type SubjectId,
 } from '../../../../core/models/tutor.model';
+import { PaymentRepository } from '../../../../core/repositories/payment.repository';
+import { RecordsRepository } from '../../../../core/repositories/records.repository';
 import { StudentRepository } from '../../../../core/repositories/student.repository';
+import { ClockService } from '../../../../core/services/clock.service';
 import { I18nService } from '../../../../core/services/i18n.service';
 import { NoticeService } from '../../../../core/services/notice.service';
-import { monthName, uaeTime } from '../../../../core/utils/format.util';
+import { initials, openWhatsApp } from '../../../../core/utils/contact.util';
+import { monthKeyOf, monthName, uaeTime } from '../../../../core/utils/format.util';
+import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 import { StudentFormDialogComponent } from '../student-form-dialog/student-form-dialog.component';
 
 type ProfileTab = 'notes' | 'homework' | 'payments';
-
-const HW_STATUS_META: Record<HomeworkStatus, { ar: string; en: string; dot: string }> = {
-  pending: { ar: 'لم يحن موعده', en: 'Not due yet', dot: 'bg-muted-foreground' },
-  review: { ar: 'بانتظار التقييم', en: 'To mark', dot: 'bg-warning animate-pulse' },
-  complete: { ar: 'حلّ كامل', en: 'Solved', dot: 'bg-success' },
-  partial: { ar: 'حلّ ناقص', en: 'Partly solved', dot: 'bg-warning' },
-  none: { ar: 'لم يُحل', en: 'Not solved', dot: 'bg-destructive' },
-};
-
-const PAY_STATUS_META: Record<PaymentStatus, { ar: string; en: string; dot: string }> = {
-  paid: { ar: 'مدفوع', en: 'Paid', dot: 'bg-success' },
-  partial: { ar: 'مدفوع جزئيًا', en: 'Partly paid', dot: 'bg-warning' },
-  overdue: { ar: 'متأخر', en: 'Overdue', dot: 'bg-destructive' },
-  pending: { ar: 'مستحق قريبًا', en: 'Due soon', dot: 'bg-muted-foreground' },
-};
 
 @Component({
   selector: 'app-student-details',
   imports: [
     RouterLink,
+    DialogComponent,
     StudentFormDialogComponent,
     LucideChevronRight,
     LucideClipboardList,
@@ -99,6 +90,10 @@ export class StudentDetailsComponent {
   private readonly noticeService = inject(NoticeService);
   protected readonly i18n = inject(I18nService);
 
+  private readonly paymentRepo = inject(PaymentRepository);
+  private readonly records = inject(RecordsRepository);
+  private readonly clock = inject(ClockService);
+
   readonly studentId = input.required<string>();
 
   protected readonly activeTab = signal<ProfileTab>('notes');
@@ -107,6 +102,12 @@ export class StudentDetailsComponent {
 
   protected readonly subjectsMeta = SUBJECTS;
   protected readonly starIndexes = [0, 1, 2, 3, 4] as const;
+  protected readonly hwMarks = ['complete', 'partial', 'none'] as const;
+
+  /** The lesson whose note is being written. */
+  protected readonly editingNoteId = signal<string | null>(null);
+  protected readonly noteText = signal('');
+  protected readonly noteRating = signal(4);
   protected readonly hwSummaryKeys = ['complete', 'partial', 'none', 'review'] as const;
 
   protected readonly student = computed(() => {
@@ -121,12 +122,12 @@ export class StudentDetailsComponent {
 
   protected readonly notes = computed(() => {
     const s = this.student();
-    return s ? notesForStudent(s, this.i18n.lang()) : [];
+    return s ? this.records.notes(s, this.i18n.lang()) : [];
   });
 
   protected readonly homework = computed(() => {
     const s = this.student();
-    return s ? homeworkForStudent(s, this.i18n.lang()) : [];
+    return s ? this.records.homework(s, this.i18n.lang()) : [];
   });
 
   protected readonly hwCounts = computed(() => homeworkCounts(this.homework()));
@@ -134,17 +135,26 @@ export class StudentDetailsComponent {
   protected readonly payments = computed(() => {
     const s = this.student();
     if (!s) return [];
-    return buildPayments([s]).reverse();
+    return this.paymentRepo
+      .bills()
+      .filter((p) => p.studentId === s.id)
+      .reverse();
   });
 
   protected readonly progressBars = computed(() => {
     const s = this.student();
     if (!s) return [];
     const lang = this.i18n.lang();
-    return PROGRESS_MONTH_INDEXES.map((m, idx) => ({
-      label: lang === 'en' ? monthName(m, 'en').slice(0, 3) : monthName(m, 'ar'),
-      score: s.progress[idx] ?? 0,
-    })).filter((item) => item.score > 0);
+    const scores = scoresByMonth(s);
+    return monthsBack(monthKeyOf(this.clock.minute()), 5)
+      .map((key) => {
+        const m = Number(key.slice(5)) - 1;
+        return {
+          label: lang === 'en' ? monthName(m, 'en').slice(0, 3) : monthName(m, 'ar'),
+          score: scores.get(key) ?? 0,
+        };
+      })
+      .filter((item) => item.score > 0);
   });
 
   protected readonly hasScores = computed(() => this.progressBars().length > 0);
@@ -152,16 +162,10 @@ export class StudentDetailsComponent {
   protected readonly scoreDelta = computed(() => {
     const s = this.student();
     if (!s) return 0;
-    const scored = s.progress.filter((v) => v > 0);
+    const scored = [...scoresByMonth(s)].sort(([a], [b]) => a.localeCompare(b));
     const last = latestScore(s);
-    const prev = scored[scored.length - 2] ?? last;
-    return last - prev;
+    return last - (scored.at(-2)?.[1] ?? last);
   });
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.deleteConfirmOpen.set(false);
-  }
 
   protected setTab(tab: ProfileTab): void {
     this.activeTab.set(tab);
@@ -194,26 +198,31 @@ export class StudentDetailsComponent {
     }
   }
 
-  protected messageParent(student: Student): void {
-    const parentName = this.i18n.d(student.parent.name);
-    this.noticeService.show(
-      this.i18n.t(
-        `تم فتح محادثة مع ${student.parent.name}`,
-        `Chat opened with ${parentName}`,
-      ),
-      this.i18n.t('واتساب — نموذج تجريبي', 'WhatsApp — prototype'),
-    );
+  protected editNote(note: LessonNote): void {
+    this.noteText.set(note.text);
+    this.noteRating.set(note.rating || 4);
+    this.editingNoteId.set(note.id);
   }
 
-  protected getInitials(name: string): string {
-    const words = name
-      .replace(/^(أ\.|Ms\.|Mr\.|Dr\.)\s*/, '')
-      .split(' ')
-      .filter(Boolean);
-    const first = words[0]?.[0] ?? '';
-    const second = words[1]?.replace(/^(ال|Al\s?)/, '')[0] ?? '';
-    return (first + second).toUpperCase();
+  protected saveNote(): void {
+    const id = this.editingNoteId();
+    const text = this.noteText().trim();
+    if (!id || !text) return;
+    this.records.saveNote(id, { text, rating: this.noteRating() });
+    this.editingNoteId.set(null);
+    this.noticeService.show(this.i18n.t('تم حفظ الملاحظة', 'Note saved'));
   }
+
+  protected markHomework(id: string, mark: HomeworkMark): void {
+    this.records.markHomework(id, mark);
+  }
+
+  protected messageParent(student: Student): void {
+    const parent = this.i18n.d(student.parent.name);
+    openWhatsApp(student.parent.phone, this.i18n.t(`السلام عليكم ${parent}، `, `Hello ${parent}, `));
+  }
+
+  protected readonly getInitials = initials;
 
   protected getGradeLabel(grade: number): string {
     return gradeLabel(grade, this.i18n.lang());

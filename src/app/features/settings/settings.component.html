@@ -1,0 +1,144 @@
+<div class="mx-auto max-w-3xl space-y-6">
+  <h1 class="text-2xl font-bold tracking-tight">{{ i18n.t('الإعدادات', 'Settings') }}</h1>
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="panel space-y-4 p-5" novalidate>
+    <h2 class="font-semibold">{{ i18n.t('بيانات المعلمة', 'Teacher details') }}</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('الاسم بالعربية', 'Name in Arabic') }}</span>
+        <input formControlName="teacherNameAr" dir="rtl" class="field font-normal" />
+        @if (submitted() && form.controls.teacherNameAr.invalid) {
+          <span class="block text-xs text-destructive">{{ i18n.t('اكتبي الاسم', 'Enter the name') }}</span>
+        }
+      </label>
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('الاسم بالإنجليزية', 'Name in English') }}</span>
+        <input formControlName="teacherNameEn" dir="ltr" class="field font-normal" />
+      </label>
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('رقم التواصل في التقارير', 'Contact number on reports') }}</span>
+        <input formControlName="whatsapp" dir="ltr" inputmode="tel" class="field font-normal" />
+        @if (submitted() && form.controls.whatsapp.invalid) {
+          <span class="block text-xs text-destructive">
+            {{ i18n.t('رقم الهاتف غير صحيح', 'Invalid phone number') }}
+          </span>
+        }
+      </label>
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('سعر الحصة للطلاب الجدد (ج.م)', 'Lesson price for new students (EGP)') }}</span>
+        <input type="number" formControlName="defaultRate" class="field font-normal" />
+        @if (submitted() && form.controls.defaultRate.invalid) {
+          <span class="block text-xs text-destructive">
+            {{ i18n.t('السعر بين 100 و20,000 ج.م', 'Price must be between EGP 100 and 20,000') }}
+          </span>
+        }
+      </label>
+    </div>
+    <div class="flex justify-end">
+      <button type="submit" class="btn-primary">
+        <svg lucideSave class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('حفظ', 'Save') }}
+      </button>
+    </div>
+  </form>
+
+  <section class="panel space-y-4 p-5">
+    <h2 class="font-semibold">{{ i18n.t('العرض', 'Display') }}</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('اللغة', 'Language') }}</span>
+        <select class="field font-normal" (change)="i18n.setLang($any($event.target).value)">
+          <option value="ar" [selected]="i18n.lang() === 'ar'">العربية</option>
+          <option value="en" [selected]="i18n.lang() === 'en'">English</option>
+        </select>
+      </label>
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('المظهر', 'Theme') }}</span>
+        <select #themeSelect class="field font-normal" (change)="theme.setTheme($any(themeSelect.value), themeSelect)">
+          <option value="light" [selected]="theme.theme() === 'light'">{{ i18n.t('فاتح', 'Light') }}</option>
+          <option value="dark" [selected]="theme.theme() === 'dark'">{{ i18n.t('داكن', 'Dark') }}</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="panel p-5">
+    <h2 class="font-semibold">{{ i18n.t('البيانات', 'Data') }}</h2>
+    <p class="mt-1 text-sm text-muted-foreground">
+      {{
+        i18n.t(
+          'كل البيانات محفوظة في هذا المتصفح فقط. نزّلي نسخة احتياطية بانتظام، واستخدميها للانتقال إلى جهاز آخر.',
+          'Everything is stored in this browser only. Download a backup regularly, and use it to move to another device.'
+        )
+      }}
+    </p>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button type="button" class="btn" (click)="exportBackup()">
+        <svg lucideDownload class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('تنزيل نسخة احتياطية', 'Download backup') }}
+      </button>
+      <button type="button" class="btn" (click)="file.click()">
+        <svg lucideUpload class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('استعادة نسخة', 'Restore backup') }}
+      </button>
+      <input
+        #file
+        type="file"
+        accept="application/json,.json"
+        class="hidden"
+        (change)="chooseBackup(file)"
+      />
+    </div>
+    <div class="mt-4 flex flex-wrap gap-2 border-t pt-4">
+      <button type="button" class="btn" (click)="pending.set({ kind: 'empty' })">
+        <svg lucideTrash2 class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('مسح البيانات والبدء من الصفر', 'Clear data and start empty') }}
+      </button>
+      <button type="button" class="btn" (click)="pending.set({ kind: 'sample' })">
+        <svg lucideRotateCcw class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('العودة إلى البيانات التجريبية', 'Back to sample data') }}
+      </button>
+    </div>
+  </section>
+</div>
+
+@if (pending(); as change) {
+  <app-dialog
+    [heading]="i18n.t('استبدال البيانات الحالية؟', 'Replace the current data?')"
+    (closed)="pending.set(null)"
+  >
+    <p class="text-sm text-muted-foreground">
+      @switch (change.kind) {
+        @case ('restore') {
+          {{ i18n.t('ستحل محتويات الملف محل كل البيانات الحالية:', 'The file will replace all current data:') }}
+          <bdi>{{ $any(change).name }}</bdi>
+        }
+        @case ('empty') {
+          {{
+            i18n.t(
+              'سيُحذف كل الطلاب والدروس والمدفوعات والملاحظات وأوراق العمل. تبقى الإعدادات وبنك الأسئلة.',
+              'All students, lessons, payments, notes and worksheets will be deleted. Settings and the question bank stay.'
+            )
+          }}
+        }
+        @default {
+          {{
+            i18n.t(
+              'سيُحذف كل ما أدخلتِه، بما فيه الإعدادات وأسئلتك، وتعود البيانات التجريبية.',
+              'Everything you entered, including settings and your questions, will be deleted and the sample data restored.'
+            )
+          }}
+        }
+      }
+    </p>
+    <p class="mt-2 text-sm font-medium">
+      {{ i18n.t('لا يمكن التراجع إلا إذا كانت لديك نسخة احتياطية.', 'This cannot be undone without a backup.') }}
+    </p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" (click)="pending.set(null)">{{ i18n.t('إلغاء', 'Cancel') }}</button>
+      <button type="button" class="btn-danger" (click)="confirmReplacement()">
+        {{ i18n.t('استبدال', 'Replace') }}
+      </button>
+    </div>
+  </app-dialog>
+}

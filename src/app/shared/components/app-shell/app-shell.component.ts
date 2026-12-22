@@ -1,7 +1,7 @@
-import { Component, HostListener, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   LucideCalendarDays,
   LucideDynamicIcon,
@@ -22,12 +22,16 @@ import {
   type LucideIconData,
 } from '@lucide/angular';
 
-import { DEFAULT_SETTINGS, teacherName } from '../../../core/data/tutor-mock.data';
+import { teacherName } from '../../../core/data/tutor-mock.data';
 import { TEACHER_TITLE } from '../../../core/models/tutor.model';
 import { ClockService } from '../../../core/services/clock.service';
 import { I18nService } from '../../../core/services/i18n.service';
 import { NoticeService } from '../../../core/services/notice.service';
+import { SettingsService } from '../../../core/services/settings.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { initials } from '../../../core/utils/contact.util';
+import { storageFailed } from '../../../core/utils/store.util';
+import { DialogComponent } from '../dialog/dialog.component';
 
 type NavPath =
   | '/'
@@ -46,7 +50,6 @@ interface NavItem {
   shortAr: string;
   shortEn: string;
   icon: LucideIconData;
-  implemented?: boolean;
 }
 
 interface NavGroup {
@@ -67,7 +70,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الرئيسية',
         shortEn: 'Home',
         icon: LucideLayoutDashboard.icon,
-        implemented: true,
       },
     ],
   },
@@ -82,7 +84,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الطلاب',
         shortEn: 'Students',
         icon: LucideUsers.icon,
-        implemented: true,
       },
       {
         to: '/schedule',
@@ -91,7 +92,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الجدول',
         shortEn: 'Schedule',
         icon: LucideCalendarDays.icon,
-        implemented: true,
       },
     ],
   },
@@ -155,6 +155,7 @@ const MOBILE_MAIN_PATHS = new Set<NavPath>(['/', '/students', '/schedule', '/wor
 @Component({
   selector: 'app-shell',
   imports: [
+    DialogComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -176,7 +177,9 @@ export class AppShellComponent {
   protected readonly theme = inject(ThemeService);
   protected readonly clock = inject(ClockService);
   protected readonly noticeService = inject(NoticeService);
+  private readonly settings = inject(SettingsService);
   private readonly router = inject(Router);
+  protected readonly storageFailed = storageFailed;
 
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
@@ -187,15 +190,23 @@ export class AppShellComponent {
     { initialValue: this.router.url },
   );
 
+  constructor() {
+    // A new page starts at the top. Filters in the URL and the Back button keep their place.
+    let path = this.router.url.split(/[?#]/)[0];
+    let isBack = false;
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationStart) isBack = event.navigationTrigger === 'popstate';
+      if (!(event instanceof NavigationEnd)) return;
+      const next = event.urlAfterRedirects.split(/[?#]/)[0];
+      if (next !== path && !isBack) window.scrollTo(0, 0);
+      path = next;
+    });
+  }
+
   protected readonly currentPageTitle = computed(() => {
-    const url = this.currentUrl();
-    if (url.startsWith('/students')) {
-      return this.i18n.t('الطلاب', 'Students');
-    }
-    if (url.startsWith('/schedule')) {
-      return this.i18n.t('الجدول الأسبوعي', 'Weekly schedule');
-    }
-    return this.i18n.t('لوحة التحكم', 'Dashboard');
+    const path = this.currentUrl().split(/[?#]/)[0] ?? '/';
+    const item = ALL_ITEMS.find((x) => x.to !== '/' && path.startsWith(x.to)) ?? ALL_ITEMS[0]!;
+    return this.i18n.t(item.ar, item.en);
   });
 
   protected readonly collapsed = signal(false);
@@ -206,17 +217,10 @@ export class AppShellComponent {
   protected readonly mobileExtraItems = ALL_ITEMS.filter((item) => !MOBILE_MAIN_PATHS.has(item.to));
 
   protected readonly teacherDisplayName = computed(() =>
-    teacherName(DEFAULT_SETTINGS, this.i18n.lang()),
+    teacherName(this.settings.settings(), this.i18n.lang()),
   );
   protected readonly teacherTitle = computed(() => TEACHER_TITLE[this.i18n.lang()]);
-  protected readonly teacherInitials = computed(() =>
-    this.i18n.lang() === 'en' ? 'HE' : 'هغ',
-  );
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.mobileMoreOpen.set(false);
-  }
+  protected readonly teacherInitials = computed(() => initials(this.teacherDisplayName()));
 
   protected toggleSidebar(): void {
     this.collapsed.update((c) => !c);
@@ -228,17 +232,5 @@ export class AppShellComponent {
 
   protected closeMobileMore(): void {
     this.mobileMoreOpen.set(false);
-  }
-
-  protected notifyUpcoming(item: NavItem): void {
-    this.mobileMoreOpen.set(false);
-    const label = this.i18n.lang() === 'en' ? item.en : item.ar;
-    this.noticeService.show(
-      this.i18n.t(`${label} — قريبًا`, `${label} — Coming soon`),
-      this.i18n.t(
-        'سيتم بناء هذه الصفحة في الخطوات القادمة.',
-        'This feature will be implemented in an upcoming step.',
-      ),
-    );
   }
 }

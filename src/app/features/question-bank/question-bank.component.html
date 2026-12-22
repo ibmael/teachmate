@@ -1,0 +1,219 @@
+<div class="space-y-6">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">{{ i18n.t('بنك الأسئلة', 'Question bank') }}</h1>
+      <p class="mt-1 text-sm text-muted-foreground">
+        {{ total() }} {{ i18n.t('سؤالًا تُبنى منها أوراق العمل', 'questions that worksheets are built from') }}
+      </p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openNew()">
+      <svg lucidePlus class="size-4" [strokeWidth]="1.8"></svg>
+      {{ i18n.t('سؤال جديد', 'New question') }}
+    </button>
+  </div>
+
+  <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_10rem_14rem_9rem]">
+    <div class="relative">
+      <svg
+        lucideSearch
+        class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        [strokeWidth]="1.8"
+      ></svg>
+      <input
+        type="search"
+        class="field ps-9!"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+        [placeholder]="i18n.t('ابحثي في نص السؤال…', 'Search question text…')"
+        [attr.aria-label]="i18n.t('بحث', 'Search')"
+      />
+    </div>
+    <select class="field" [attr.aria-label]="i18n.t('المادة', 'Subject')" (change)="setSubject($any($event.target).value)">
+      <option value="" [selected]="!subject()">{{ i18n.t('كل المواد', 'All subjects') }}</option>
+      @for (id of subjectIds; track id) {
+        <option [value]="id" [selected]="subject() === id">{{ subjectLabel(id) }}</option>
+      }
+    </select>
+    <select
+      class="field"
+      [attr.aria-label]="i18n.t('الموضوع', 'Topic')"
+      [disabled]="!subject()"
+      (change)="topic.set($any($event.target).value)"
+    >
+      <option value="" [selected]="!topic()">{{ i18n.t('كل الموضوعات', 'All topics') }}</option>
+      @if (subject(); as id) {
+        @for (t of topics[id]; track t) {
+          <option [value]="t" [selected]="topic() === t">{{ i18n.d(t) }}</option>
+        }
+      }
+    </select>
+    <select class="field" [attr.aria-label]="i18n.t('المستوى', 'Level')" (change)="setDifficulty($any($event.target).value)">
+      <option value="">{{ i18n.t('كل المستويات', 'Any level') }}</option>
+      @for (d of difficulties; track d) {
+        <option [value]="d">{{ difficultyMeta[d][i18n.lang()] }}</option>
+      }
+    </select>
+  </div>
+
+  <ul class="space-y-3">
+    @for (item of questions(); track item.q.id) {
+      <li class="panel p-4 sm:p-5">
+        <div class="flex items-start gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap gap-1.5">
+              <span class="pill">
+                <span class="size-1.5 rounded-full" [class]="subjects[item.q.subject].dot"></span>
+                {{ subjectLabel(item.q.subject) }}
+              </span>
+              <span class="pill">{{ i18n.d(item.q.topic) }}</span>
+              <span class="pill">
+                <span class="size-1.5 rounded-full" [class]="difficultyMeta[item.q.difficulty].dot"></span>
+                {{ difficultyMeta[item.q.difficulty][i18n.lang()] }}
+              </span>
+              <span class="pill">{{ typeMeta[item.q.type][i18n.lang()] }}</span>
+            </div>
+            <div [dir]="item.lang === 'ar' ? 'rtl' : 'ltr'">
+              <p class="mt-3 font-medium"><app-rich-text [text]="item.body.text" /></p>
+              @if (item.q.type === 'mcq') {
+                <ul class="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                  @for (o of item.body.options; track o) {
+                    <li
+                      [class.font-semibold]="o === item.body.answer"
+                      [class.text-success]="o === item.body.answer"
+                      [class.text-muted-foreground]="o !== item.body.answer"
+                    >
+                      {{ o === item.body.answer ? '✓' : '○' }} <app-rich-text [text]="o" />
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <details class="mt-2 text-sm">
+                  <summary class="cursor-pointer text-muted-foreground">
+                    {{ i18n.t('الإجابة', 'Answer') }}
+                  </summary>
+                  <p class="mt-1"><app-rich-text [text]="item.body.answer" /></p>
+                </details>
+              }
+            </div>
+          </div>
+          <div class="flex shrink-0 flex-col sm:flex-row">
+            <button type="button" class="btn-icon" (click)="openEdit(item.q)" [attr.aria-label]="i18n.t('تعديل', 'Edit')">
+              <svg lucidePencil class="size-4" [strokeWidth]="1.8"></svg>
+            </button>
+            <button
+              type="button"
+              class="btn-icon hover:text-destructive!"
+              (click)="deleting.set(item.q)"
+              [attr.aria-label]="i18n.t('حذف', 'Delete')"
+            >
+              <svg lucideTrash2 class="size-4" [strokeWidth]="1.8"></svg>
+            </button>
+          </div>
+        </div>
+      </li>
+    } @empty {
+      <li class="flex flex-col items-center rounded-xl border border-dashed py-14 text-center">
+        <svg lucideLibrary class="mb-3 size-6 text-muted-foreground" [strokeWidth]="1.6"></svg>
+        <p class="font-semibold">{{ i18n.t('لا توجد أسئلة مطابقة', 'No matching questions') }}</p>
+        <p class="mt-1 text-sm text-muted-foreground">
+          {{ i18n.t('غيّري التصفية أو أضيفي سؤالًا جديدًا.', 'Change the filters or add a new question.') }}
+        </p>
+      </li>
+    }
+  </ul>
+</div>
+
+@if (editing()) {
+  <app-dialog
+    [heading]="editing() === 'new' ? i18n.t('سؤال جديد', 'New question') : i18n.t('تعديل السؤال', 'Edit question')"
+    (closed)="editing.set(null)"
+  >
+    <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4" novalidate>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('المادة', 'Subject') }}</span>
+          <select formControlName="subject" class="field font-normal" (change)="onFormSubjectChange()">
+            @for (id of subjectIds; track id) {
+              <option [value]="id">{{ subjectLabel(id) }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('الموضوع', 'Topic') }}</span>
+          <select formControlName="topic" class="field font-normal">
+            @for (t of topics[form.controls.subject.value]; track t) {
+              <option [value]="t">{{ i18n.d(t) }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('المستوى', 'Level') }}</span>
+          <select formControlName="difficulty" class="field font-normal">
+            @for (d of difficulties; track d) {
+              <option [value]="d">{{ difficultyMeta[d][i18n.lang()] }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('النوع', 'Type') }}</span>
+          <select formControlName="type" class="field font-normal">
+            @for (t of types; track t) {
+              <option [value]="t">{{ typeMeta[t][i18n.lang()] }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('لغة السؤال', 'Question language') }}</span>
+          <select formControlName="lang" class="field font-normal">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </div>
+      <label class="grid content-start gap-1.5 text-sm font-medium">
+        <span>{{ i18n.t('نص السؤال', 'Question') }}</span>
+        <textarea formControlName="text" rows="3" class="field-area font-normal" dir="auto"></textarea>
+        <span class="block text-xs font-normal text-muted-foreground">
+          {{ i18n.t('ضعي المعادلات بين علامتي ` لتظهر من اليسار إلى اليمين، مثل', 'Put formulas between ` marks, like') }}
+          <bdi dir="ltr">`H₂O`</bdi>
+        </span>
+        @if (submitted() && form.controls.text.invalid) {
+          <span class="block text-xs text-destructive">{{ i18n.t('اكتبي نص السؤال', 'Enter the question') }}</span>
+        }
+      </label>
+      @if (form.controls.type.value === 'mcq') {
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('الخيارات: كل خيار في سطر، والصحيح أولًا', 'Options: one per line, the right one first') }}</span>
+          <textarea formControlName="options" rows="4" class="field-area font-normal" dir="auto"></textarea>
+          <span class="block text-xs font-normal text-muted-foreground">
+            {{ i18n.t('يتغير ترتيبها تلقائيًا في أوراق العمل.', 'Their order is shuffled in worksheets.') }}
+          </span>
+        </label>
+      } @else {
+        <label class="grid content-start gap-1.5 text-sm font-medium">
+          <span>{{ i18n.t('الإجابة النموذجية', 'Model answer') }}</span>
+          <textarea formControlName="answer" rows="3" class="field-area font-normal" dir="auto"></textarea>
+        </label>
+      }
+      @if (answerError(); as message) {
+        <p class="text-xs text-destructive">{{ message }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="btn" (click)="editing.set(null)">{{ i18n.t('إلغاء', 'Cancel') }}</button>
+        <button type="submit" class="btn-primary">{{ i18n.t('حفظ السؤال', 'Save question') }}</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (deleting()) {
+  <app-dialog size="sm" [heading]="i18n.t('حذف السؤال؟', 'Delete question?')" (closed)="deleting.set(null)">
+    <p class="text-sm text-muted-foreground">
+      {{ i18n.t('أوراق العمل المحفوظة لن تتأثر.', 'Saved worksheets are not affected.') }}
+    </p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" (click)="deleting.set(null)">{{ i18n.t('إلغاء', 'Cancel') }}</button>
+      <button type="button" class="btn-danger" (click)="confirmDelete()">{{ i18n.t('حذف', 'Delete') }}</button>
+    </div>
+  </app-dialog>
+}

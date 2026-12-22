@@ -11,12 +11,10 @@ import {
 } from '@lucide/angular';
 import { map } from 'rxjs';
 
+import { PAY_STATUS_META } from '../../core/data/labels.data';
 import {
-  CURRENT_MONTH,
-  buildPayments,
   gradeLabel,
   latestScore,
-  lessonsBetween,
   studentName,
   subjectName,
   teachLangLabel,
@@ -33,17 +31,14 @@ import {
   type SubjectId,
   type TeachLang,
 } from '../../core/models/tutor.model';
+import { LessonRepository } from '../../core/repositories/lesson.repository';
+import { PaymentRepository } from '../../core/repositories/payment.repository';
 import { StudentRepository } from '../../core/repositories/student.repository';
+import { ClockService } from '../../core/services/clock.service';
 import { I18nService } from '../../core/services/i18n.service';
-import { zoned } from '../../core/utils/format.util';
+import { initials } from '../../core/utils/contact.util';
+import { monthKeyOf, zoned } from '../../core/utils/format.util';
 import { StudentFormDialogComponent } from './components/student-form-dialog/student-form-dialog.component';
-
-const PAY_STATUS_META: Record<PaymentStatus, { ar: string; en: string; dot: string }> = {
-  paid: { ar: 'مدفوع', en: 'Paid', dot: 'bg-success' },
-  partial: { ar: 'مدفوع جزئيًا', en: 'Partly paid', dot: 'bg-warning' },
-  overdue: { ar: 'متأخر', en: 'Overdue', dot: 'bg-destructive' },
-  pending: { ar: 'مستحق قريبًا', en: 'Due soon', dot: 'bg-muted-foreground' },
-};
 
 @Component({
   selector: 'app-students',
@@ -63,11 +58,15 @@ const PAY_STATUS_META: Record<PaymentStatus, { ar: string; en: string; dot: stri
 })
 export class StudentsComponent {
   private readonly studentRepo = inject(StudentRepository);
+  private readonly lessonRepo = inject(LessonRepository);
+  private readonly paymentRepo = inject(PaymentRepository);
+  private readonly clock = inject(ClockService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly i18n = inject(I18nService);
 
-  protected readonly addDialogOpen = signal(false);
+  /** `?add=1` (from the dashboard) opens the form straight away. */
+  protected readonly addDialogOpen = signal(this.route.snapshot.queryParamMap.has('add'));
 
   protected readonly grades = GRADES;
   protected readonly teachLangs = TEACH_LANGS;
@@ -133,15 +132,17 @@ export class StudentsComponent {
     ),
   );
 
-  private readonly upcomingLessonsList = computed(() =>
-    lessonsBetween(todayStart(), todayStart() + 8 * 86_400_000, this.allStudents()).filter(
-      (l) => l.status === 'upcoming' || l.status === 'live',
-    ),
-  );
+  private readonly upcomingLessonsList = computed(() => {
+    const today = todayStart(this.clock.minute());
+    return this.lessonRepo
+      .getLessons(today, today + 8 * 86_400_000)
+      .filter((l) => l.status === 'upcoming' || l.status === 'live');
+  });
 
-  private readonly currentMonthPayments = computed(() =>
-    buildPayments(this.allStudents()).filter((p) => p.month === CURRENT_MONTH),
-  );
+  private readonly currentMonthPayments = computed(() => {
+    const month = monthKeyOf(this.clock.minute());
+    return this.paymentRepo.bills().filter((p) => p.month === month);
+  });
 
   protected setSearch(value: string): void {
     this.updateQuery({ q: value || null });
@@ -173,6 +174,7 @@ export class StudentsComponent {
 
   protected closeAddDialog(): void {
     this.addDialogOpen.set(false);
+    if (this.route.snapshot.queryParamMap.has('add')) this.updateQuery({ add: null });
   }
 
   protected onStudentCreated(student: Student): void {
@@ -196,15 +198,7 @@ export class StudentsComponent {
     return latestScore(s);
   }
 
-  protected getInitials(name: string): string {
-    const words = name
-      .replace(/^(أ\.|Ms\.|Mr\.|Dr\.)\s*/, '')
-      .split(' ')
-      .filter(Boolean);
-    const first = words[0]?.[0] ?? '';
-    const second = words[1]?.replace(/^(ال|Al\s?)/, '')[0] ?? '';
-    return (first + second).toUpperCase();
-  }
+  protected readonly getInitials = initials;
 
   protected getNextLessonLabel(studentId: string): string {
     const next = this.upcomingLessonsList().find((l) => l.studentId === studentId);
