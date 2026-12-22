@@ -15,7 +15,6 @@ import {
   CURRENT_MONTH,
   gradeLabel,
   latestScore,
-  lessonsBetween,
   studentName,
   subjectName,
   teachLangLabel,
@@ -33,6 +32,7 @@ import {
   type TeachLang,
 } from '../../core/models/tutor.model';
 import { monthPayments } from '../../core/data/payments.util';
+import { LessonRepository } from '../../core/repositories/lesson.repository';
 import { PaymentRepository } from '../../core/repositories/payment.repository';
 import { SettingsRepository } from '../../core/repositories/settings.repository';
 import { StudentRepository } from '../../core/repositories/student.repository';
@@ -65,13 +65,15 @@ const PAY_STATUS_META: Record<PaymentStatus, { ar: string; en: string; dot: stri
 })
 export class StudentsComponent {
   private readonly studentRepo = inject(StudentRepository);
+  private readonly lessonRepo = inject(LessonRepository);
   private readonly paymentRepo = inject(PaymentRepository);
   private readonly settingsRepo = inject(SettingsRepository);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly i18n = inject(I18nService);
 
-  protected readonly addDialogOpen = signal(false);
+  /** `?add=1` (from the dashboard) opens the form straight away. */
+  protected readonly addDialogOpen = signal(this.route.snapshot.queryParamMap.has('add'));
 
   protected readonly grades = GRADES;
   protected readonly teachLangs = TEACH_LANGS;
@@ -138,7 +140,7 @@ export class StudentsComponent {
   );
 
   private readonly upcomingLessonsList = computed(() =>
-    lessonsBetween(todayStart(), todayStart() + 8 * 86_400_000, this.allStudents()).filter(
+    this.lessonRepo.getLessons(todayStart(), todayStart() + 8 * 86_400_000).filter(
       (l) => l.status === 'upcoming' || l.status === 'live',
     ),
   );
@@ -182,6 +184,7 @@ export class StudentsComponent {
 
   protected closeAddDialog(): void {
     this.addDialogOpen.set(false);
+    if (this.route.snapshot.queryParamMap.has('add')) this.updateQuery({ add: null });
   }
 
   protected onStudentCreated(student: Student): void {

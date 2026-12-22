@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   computed,
   inject,
   input,
@@ -13,11 +12,13 @@ import {
   LucideCalendarDays,
   LucideChevronRight,
   LucideClipboardList,
+  LucideFileBarChart,
   LucideLanguages,
   LucideMessageCircle,
   LucideNotebookPen,
   LucidePencil,
   LucidePhone,
+  LucidePlus,
   LucideStar,
   LucideTarget,
   LucideThumbsUp,
@@ -29,30 +30,37 @@ import {
   CURRENT_MONTH,
   gradeLabel,
   homeworkCounts,
-  homeworkForStudent,
   latestScore,
   methodLabel,
-  notesForStudent,
   studentName,
   subjectName,
   teachLangLabel,
   teachLangOf,
+  teacherName,
 } from '../../../../core/data/tutor-mock.data';
 import {
   PROGRESS_MONTH_INDEXES,
   SUBJECTS,
+  type Homework,
+  type HomeworkMark,
   type HomeworkStatus,
+  type LessonNote,
   type PaymentStatus,
   type Student,
   type SubjectId,
 } from '../../../../core/models/tutor.model';
-import { availableMonths, derivedPayment } from '../../../../core/data/payments.util';
+import { availableMonths, derivedPayment, monthStart, nextMonthStart } from '../../../../core/data/payments.util';
+import { LessonRepository } from '../../../../core/repositories/lesson.repository';
+import { RecordsRepository } from '../../../../core/repositories/records.repository';
 import { PaymentRepository } from '../../../../core/repositories/payment.repository';
 import { SettingsRepository } from '../../../../core/repositories/settings.repository';
 import { StudentRepository } from '../../../../core/repositories/student.repository';
 import { I18nService } from '../../../../core/services/i18n.service';
 import { NoticeService } from '../../../../core/services/notice.service';
+import { openWhatsApp, parentReportText } from '../../../../core/utils/contact.util';
 import { monthName, timeOfDay } from '../../../../core/utils/format.util';
+import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
+import { HomeworkDialogComponent } from '../../../../shared/components/homework-dialog/homework-dialog.component';
 import { StudentFormDialogComponent } from '../student-form-dialog/student-form-dialog.component';
 
 type ProfileTab = 'notes' | 'homework' | 'payments';
@@ -76,6 +84,10 @@ const PAY_STATUS_META: Record<PaymentStatus, { ar: string; en: string; dot: stri
   selector: 'app-student-details',
   imports: [
     RouterLink,
+    DialogComponent,
+    HomeworkDialogComponent,
+    LucideFileBarChart,
+    LucidePlus,
     StudentFormDialogComponent,
     LucideChevronRight,
     LucideClipboardList,
@@ -98,6 +110,8 @@ const PAY_STATUS_META: Record<PaymentStatus, { ar: string; en: string; dot: stri
 })
 export class StudentDetailsComponent {
   private readonly studentRepo = inject(StudentRepository);
+  private readonly lessonRepo = inject(LessonRepository);
+  private readonly records = inject(RecordsRepository);
   private readonly paymentRepo = inject(PaymentRepository);
   private readonly settingsRepo = inject(SettingsRepository);
   private readonly router = inject(Router);
@@ -113,6 +127,13 @@ export class StudentDetailsComponent {
   protected readonly subjectsMeta = SUBJECTS;
   protected readonly starIndexes = [0, 1, 2, 3, 4] as const;
   protected readonly hwSummaryKeys = ['complete', 'partial', 'none', 'review'] as const;
+  protected readonly hwMarks: readonly HomeworkMark[] = ['complete', 'partial', 'none'];
+
+  protected readonly editingNote = signal<LessonNote | null>(null);
+  protected readonly noteText = signal('');
+  protected readonly noteRating = signal(0);
+  protected readonly addingHomework = signal(false);
+  protected readonly deletingHomework = signal<Homework | null>(null);
 
   protected readonly student = computed(() => {
     this.studentRepo.students();
@@ -126,12 +147,12 @@ export class StudentDetailsComponent {
 
   protected readonly notes = computed(() => {
     const s = this.student();
-    return s ? notesForStudent(s, this.i18n.lang()) : [];
+    return s ? this.records.notesFor(s, this.i18n.lang()) : [];
   });
 
   protected readonly homework = computed(() => {
     const s = this.student();
-    return s ? homeworkForStudent(s, this.i18n.lang()) : [];
+    return s ? this.records.homeworkFor(s.id, this.i18n.lang()) : [];
   });
 
   protected readonly hwCounts = computed(() => homeworkCounts(this.homework()));
@@ -170,11 +191,6 @@ export class StudentDetailsComponent {
     return last - prev;
   });
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.deleteConfirmOpen.set(false);
-  }
-
   protected setTab(tab: ProfileTab): void {
     this.activeTab.set(tab);
   }
@@ -206,15 +222,62 @@ export class StudentDetailsComponent {
     }
   }
 
+  /** Opens the parent's WhatsApp chat; nothing is sent until the teacher sends it. */
   protected messageParent(student: Student): void {
-    const parentName = this.i18n.d(student.parent.name);
-    this.noticeService.show(
-      this.i18n.t(
-        `تم فتح محادثة مع ${student.parent.name}`,
-        `Chat opened with ${parentName}`,
-      ),
-      this.i18n.t('واتساب — نموذج تجريبي', 'WhatsApp — prototype'),
+    const parent = this.i18n.d(student.parent.name);
+    openWhatsApp(
+      student.parent.phone,
+      this.i18n.t(`السلام عليكم ${parent}، `, `Hello ${parent}, `),
     );
+  }
+
+  protected sendReport(student: Student): void {
+    const lang = this.i18n.lang();
+    const lessons = this.lessonRepo
+      .getLessons(monthStart(CURRENT_MONTH), nextMonthStart(CURRENT_MONTH))
+      .filter((l) => l.studentId === student.id);
+    const counts = this.hwCounts();
+    openWhatsApp(
+      student.parent.phone,
+      parentReportText(
+        {
+          parent: this.i18n.d(student.parent.name),
+          student: this.displayName(),
+          month: this.i18n.month(CURRENT_MONTH),
+          teacher: teacherName(this.settingsRepo.settings(), lang),
+          lessonsDone: lessons.filter((l) => l.status === 'done').length,
+          lessonsCanceled: lessons.filter((l) => l.status === 'canceled').length,
+          score: latestScore(student),
+          homeworkSolved: counts.complete,
+          homeworkMarked: counts.complete + counts.partial + counts.none,
+          lastNote: this.notes().find((n) => !n.canceled && n.text)?.text ?? '',
+        },
+        lang,
+      ),
+    );
+  }
+
+  protected openNote(note: LessonNote): void {
+    this.noteText.set(note.text);
+    this.noteRating.set(note.rating);
+    this.editingNote.set(note);
+  }
+
+  protected saveNote(note: LessonNote): void {
+    this.records.saveNote(note.id, this.noteText().trim(), this.noteRating());
+    this.editingNote.set(null);
+    this.noticeService.show(this.i18n.t('تم حفظ الملاحظة', 'Note saved'));
+  }
+
+  /** A second click on the same mark takes it back. */
+  protected markHomework(homework: Homework, mark: HomeworkMark): void {
+    this.records.markHomework(homework.id, homework.status === mark ? null : mark);
+  }
+
+  protected confirmDeleteHomework(homework: Homework): void {
+    this.records.deleteHomework(homework.id);
+    this.deletingHomework.set(null);
+    this.noticeService.show(this.i18n.t('تم حذف الواجب', 'Homework deleted'));
   }
 
   protected getInitials(name: string): string {

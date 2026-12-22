@@ -11,9 +11,10 @@ import {
   LucideTrendingUp,
 } from '@lucide/angular';
 
-import { monthPayments, shiftMonthKey } from '../../core/data/payments.util';
+import { monthPayments, monthStart, nextMonthStart, shiftMonthKey } from '../../core/data/payments.util';
 import { buildMonthlyReport } from '../../core/data/reports.util';
 import { CURRENT_MONTH, gradeLabel, studentName, subjectName } from '../../core/data/tutor-mock.data';
+import { LessonRepository } from '../../core/repositories/lesson.repository';
 import { PaymentRepository } from '../../core/repositories/payment.repository';
 import { SettingsRepository } from '../../core/repositories/settings.repository';
 import { StudentRepository } from '../../core/repositories/student.repository';
@@ -40,6 +41,7 @@ const TREND_MONTHS = 6;
 })
 export class ReportsComponent {
   private readonly studentRepo = inject(StudentRepository);
+  private readonly lessonRepo = inject(LessonRepository);
   private readonly paymentRepo = inject(PaymentRepository);
   private readonly settingsRepo = inject(SettingsRepository);
   protected readonly i18n = inject(I18nService);
@@ -62,7 +64,13 @@ export class ReportsComponent {
   }
 
   protected readonly report = computed(() =>
-    buildMonthlyReport(this.month(), this.students(), this.rowsFor(this.month()), Date.now()),
+    buildMonthlyReport(
+      this.month(),
+      this.students(),
+      this.rowsFor(this.month()),
+      Date.now(),
+      this.lessonRepo.getLessons(monthStart(this.month()), nextMonthStart(this.month())),
+    ),
   );
 
   /** Six months ending on the selected one, so the bar heights share one scale. */

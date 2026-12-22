@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#171717"/><path d="M26 14h12M28 14v14L18 46a4 4 0 0 0 3.5 6h21a4 4 0 0 0 3.5-6L36 28V14" fill="none" stroke="#fafafa" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="42" r="3" fill="#fafafa"/><circle cx="37" cy="37" r="2" fill="#fafafa"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .tile { fill: #171717 }
+    .glass { stroke: #fafafa }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #fafafa }
+      .glass { stroke: #171717 }
+    }
+  </style>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect class="tile" width="64" height="64" rx="15"/>
+  <path d="M20.5 36h23l6.2 11.2A4.6 4.6 0 0 1 45.700 54H18.300a4.600 4.600 0 0 1-4-6.800z" fill="url(#g)"/>
+  <path class="glass" d="M24 10h16M27 10v14L14.300 47.200a4.600 4.600 0 0 0 4 6.800h27.400a4.600 4.600 0 0 0 4-6.800L37 24V10" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="27" cy="45" r="3" fill="#fff"/>
+  <circle cx="36" cy="42" r="2.200" fill="#fff"/>
+</svg>

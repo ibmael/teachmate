@@ -122,7 +122,8 @@
     <div class="flex flex-wrap gap-2">
       <button
         type="button"
-        (click)="theme.toggle()"
+        #themeButton
+        (click)="theme.toggle(themeButton)"
         class="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm transition-colors hover:bg-accent"
       >
         @if (theme.theme() === 'dark') {
@@ -158,6 +159,17 @@
         <svg lucideDownload class="size-4" [strokeWidth]="1.8"></svg>
         {{ i18n.t('تنزيل نسخة JSON', 'Download a JSON copy') }}
       </button>
+      <button type="button" class="btn" (click)="backupFile.click()">
+        <svg lucideUpload class="size-4" [strokeWidth]="1.8"></svg>
+        {{ i18n.t('استعادة نسخة', 'Restore a copy') }}
+      </button>
+      <input
+        #backupFile
+        type="file"
+        accept=".json,application/json"
+        class="hidden"
+        (change)="pickBackup(backupFile)"
+      />
 
       @if (!confirmReset()) {
         <button
@@ -183,3 +195,24 @@
     </div>
   </section>
 </div>
+
+@if (pendingBackup(); as data) {
+  <app-dialog
+    size="sm"
+    [heading]="i18n.t('استعادة النسخة دي؟', 'Restore this copy?')"
+    (closed)="pendingBackup.set(null)"
+  >
+    <p class="text-sm text-muted-foreground">
+      {{
+        i18n.t(
+          'هتحل محل كل البيانات الموجودة على الجهاز ده دلوقتي، ومش هينفع ترجعي فيها.',
+          'It replaces everything stored on this device now. This cannot be undone.'
+        )
+      }}
+    </p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" (click)="pendingBackup.set(null)">{{ i18n.t('إلغاء', 'Cancel') }}</button>
+      <button type="button" class="btn-danger" (click)="restoreBackup(data)">{{ i18n.t('استعادة', 'Restore') }}</button>
+    </div>
+  </app-dialog>
+}

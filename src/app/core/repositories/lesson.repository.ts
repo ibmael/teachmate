@@ -24,6 +24,9 @@ export abstract class LessonRepository {
   /** Update lesson status to 'canceled'. */
   abstract cancelLesson(id: string): void;
 
+  /** Undo a cancellation; the status follows the clock again. */
+  abstract restoreLesson(id: string): void;
+
   /** Add a one-off lesson (not tied to a weekly slot). */
   abstract addLesson(input: CreateLessonInput): void;
 

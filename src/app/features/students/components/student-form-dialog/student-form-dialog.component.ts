@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   computed,
   effect,
   inject,
@@ -23,7 +22,6 @@ import {
   LucideSave,
   LucideTrash2,
   LucideUserPlus,
-  LucideX,
 } from '@lucide/angular';
 
 import { subjectName } from '../../../../core/data/tutor-mock.data';
@@ -45,6 +43,7 @@ import { SettingsRepository } from '../../../../core/repositories/settings.repos
 import { StudentRepository } from '../../../../core/repositories/student.repository';
 import { I18nService } from '../../../../core/services/i18n.service';
 import { NoticeService } from '../../../../core/services/notice.service';
+import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 
 const PHONE_REGEX = /^\+?[0-9][0-9 ]{7,17}$/;
 const DAYS = [6, 0, 1, 2, 3, 4, 5] as const;
@@ -60,7 +59,7 @@ type SlotFormGroup = FormGroup<{
   selector: 'app-student-form-dialog',
   imports: [
     ReactiveFormsModule,
-    LucideX,
+    DialogComponent,
     LucideUserPlus,
     LucideSave,
     LucideCheck,
@@ -131,13 +130,6 @@ export class StudentFormDialogComponent {
 
   get selectedSubjects(): SubjectId[] {
     return this.form.controls.subjects.value;
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.open()) {
-      this.close();
-    }
   }
 
   protected close(): void {
@@ -293,7 +285,7 @@ export class StudentFormDialogComponent {
     const created = this.studentRepo.create(payload);
     this.noticeService.show(
       this.i18n.t(`تمت إضافة ${created.name}`, `${created.nameEn || created.name} added`),
-      this.i18n.t('محفوظ في الجلسة الحالية (نموذج تجريبي)', 'Saved in current session (prototype)'),
+      this.i18n.t('محفوظ على الجهاز ده.', 'Saved on this device.'),
     );
     this.saved.emit(created);
     this.close();

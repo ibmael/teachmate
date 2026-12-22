@@ -293,37 +293,12 @@
 
   <!-- ══ Lesson Detail Panel ════════════════════════════════════════ -->
   @if (selectedLesson(); as lesson) {
-    <!-- Backdrop -->
-    <div
-      class="fixed inset-0 z-40 bg-background/60 backdrop-blur-xs"
-      (click)="closeDetail()"
-      role="presentation"
-    ></div>
-
-    <!-- Panel -->
-    <div
-      class="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-2xl border bg-popover p-5 shadow-lift animate-rise sm:inset-auto sm:end-5 sm:bottom-auto sm:top-20 sm:w-80"
-      role="dialog"
-      [attr.aria-label]="i18n.t('تفاصيل الدرس', 'Lesson details')"
-    >
-      <!-- Close -->
-      <button
-        type="button"
-        (click)="closeDetail()"
-        class="absolute end-3 top-3 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-        [attr.aria-label]="i18n.t('إغلاق', 'Close')"
-      >
-        <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
-      </button>
-
+    <app-dialog size="sm" [heading]="studentNameFor(lesson.studentId)" (closed)="closeDetail()">
       <!-- Student + topic + LessonStatusBadge -->
-      <div class="flex items-start justify-between gap-2 pe-6">
-        <div class="min-w-0">
-          <p class="font-semibold">{{ studentNameFor(lesson.studentId) }}</p>
-          @if (lesson.topic) {
-            <p class="text-xs text-muted-foreground">{{ i18n.d(lesson.topic) }}</p>
-          }
-        </div>
+      <div class="flex items-start justify-between gap-2">
+        <p class="min-w-0 text-sm text-muted-foreground">
+          {{ lesson.topic ? i18n.d(lesson.topic) : '' }}
+        </p>
         <span
           class="inline-flex shrink-0 items-center gap-1.5 rounded-md border bg-background px-2 py-0.5 text-xs font-medium whitespace-nowrap text-foreground"
           [class.border-primary]="lesson.status === 'live'"
@@ -360,7 +335,7 @@
       </p>
 
       <!-- Actions -->
-      <div class="mt-4 flex gap-2">
+      <div class="dialog-actions">
         @if (canAction(lesson)) {
           <button
             type="button"
@@ -379,6 +354,15 @@
             {{ i18n.t('إلغاء', 'Cancel') }}
           </button>
         } @else {
+          @if (lesson.status === 'canceled') {
+            <button type="button" class="btn-primary" (click)="restoreLesson(lesson)">
+              {{ i18n.t('إرجاع الدرس', 'Restore lesson') }}
+            </button>
+          } @else {
+            <button type="button" class="btn" (click)="cancelLesson(lesson)">
+              {{ i18n.t('الدرس لم يتم', 'It did not happen') }}
+            </button>
+          }
           <a
             [routerLink]="['/students', lesson.studentId]"
             (click)="closeDetail()"
@@ -388,7 +372,7 @@
           </a>
         }
       </div>
-    </div>
+    </app-dialog>
   }
 
   <!-- ══ Add Lesson Dialog ══════════════════════════════════════════ -->

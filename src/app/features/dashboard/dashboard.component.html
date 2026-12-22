@@ -46,22 +46,20 @@
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          (click)="notifyUpcomingFeature('الجدول الأسبوعي', 'Weekly schedule')"
+        <a
+          routerLink="/schedule"
           class="inline-flex h-9 items-center justify-center gap-2 rounded-md border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent"
         >
           <svg lucideCalendarDays class="size-4" [strokeWidth]="1.8"></svg>
           <span>{{ i18n.t('عرض الجدول', 'View schedule') }}</span>
-        </button>
-        <button
-          type="button"
-          (click)="notifyUpcomingFeature('مولّد أوراق العمل', 'Worksheet generator')"
+        </a>
+        <a
+          routerLink="/worksheets"
           class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
           <svg lucideSparkles class="size-4" [strokeWidth]="1.8"></svg>
           <span>{{ i18n.t('ورقة عمل جديدة', 'New worksheet') }}</span>
-        </button>
+        </a>
       </div>
     </section>
 
@@ -138,14 +136,13 @@
                 {{ i18n.t('الأوقات بتوقيت الإمارات مع توقيت مصر', 'UAE time, with Egypt time below') }}
               </p>
             </div>
-            <button
-              type="button"
-              (click)="notifyUpcomingFeature('الجدول الأسبوعي', 'Schedule')"
+            <a
+              routerLink="/schedule"
               class="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors hover:bg-accent"
             >
               <span>{{ i18n.t('الجدول', 'Schedule') }}</span>
               <svg lucideChevronLeft class="size-4 ltr:-scale-x-100" [strokeWidth]="1.8"></svg>
-            </button>
+            </a>
           </header>
 
           <div class="p-2 sm:p-3">
@@ -170,9 +167,8 @@
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        (click)="notifyUpcomingFeature('ملف الطالب', 'Student profile')"
+                      <a
+                        [routerLink]="['/students', student.id]"
                         class="flex min-w-0 items-center gap-3 text-start"
                       >
                         <span
@@ -195,7 +191,7 @@
                             {{ lesson.duration }} {{ i18n.t('د', 'min') }}
                           </p>
                         </div>
-                      </button>
+                      </a>
 
                       <span
                         class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium"
@@ -231,13 +227,12 @@
                     )
                   }}
                 </p>
-                <button
-                  type="button"
-                  (click)="notifyUpcomingFeature('الجدول الأسبوعي', 'Schedule')"
+                <a
+                  routerLink="/schedule"
                   class="mt-4 inline-flex h-8 items-center justify-center rounded-md border bg-background px-3 text-xs font-medium transition-colors hover:bg-accent"
                 >
                   {{ i18n.t('جدولة درس', 'Schedule a lesson') }}
-                </button>
+                </a>
               </div>
             }
           </div>
@@ -274,9 +269,8 @@
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        (click)="notifyUpcomingFeature('ملف الطالب', 'Student profile')"
+                      <a
+                        [routerLink]="['/students', student.id]"
                         class="flex min-w-0 items-center gap-3 text-start"
                       >
                         <span
@@ -299,7 +293,7 @@
                             {{ lesson.duration }} {{ i18n.t('د', 'min') }}
                           </p>
                         </div>
-                      </button>
+                      </a>
 
                       <span
                         class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs font-medium text-foreground"
@@ -342,9 +336,9 @@
           </header>
           <div class="p-5">
             <div class="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                (click)="notifyUpcomingFeature('إضافة طالب', 'Add student')"
+              <a
+                routerLink="/students"
+                [queryParams]="{ add: 1 }"
                 class="group flex flex-col items-start gap-3 rounded-lg border bg-background p-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
               >
                 <span
@@ -353,11 +347,10 @@
                   <svg lucideUserPlus class="size-4" [strokeWidth]="1.8"></svg>
                 </span>
                 <span class="text-sm font-medium">{{ i18n.t('إضافة طالب', 'Add student') }}</span>
-              </button>
+              </a>
 
-              <button
-                type="button"
-                (click)="notifyUpcomingFeature('تسجيل دفعة', 'Record payment')"
+              <a
+                routerLink="/payments"
                 class="group flex flex-col items-start gap-3 rounded-lg border bg-background p-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
               >
                 <span
@@ -366,11 +359,10 @@
                   <svg lucideHandCoins class="size-4" [strokeWidth]="1.8"></svg>
                 </span>
                 <span class="text-sm font-medium">{{ i18n.t('تسجيل دفعة', 'Record payment') }}</span>
-              </button>
+              </a>
 
-              <button
-                type="button"
-                (click)="notifyUpcomingFeature('ورقة عمل جديدة', 'New worksheet')"
+              <a
+                routerLink="/worksheets"
                 class="group flex flex-col items-start gap-3 rounded-lg border bg-background p-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
               >
                 <span
@@ -381,11 +373,10 @@
                 <span class="text-sm font-medium">
                   {{ i18n.t('ورقة عمل جديدة', 'New worksheet') }}
                 </span>
-              </button>
+              </a>
 
-              <button
-                type="button"
-                (click)="notifyUpcomingFeature('التقارير الشهرية', 'Monthly report')"
+              <a
+                routerLink="/reports"
                 class="group flex flex-col items-start gap-3 rounded-lg border bg-background p-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
               >
                 <span
@@ -394,12 +385,11 @@
                   <svg lucideFileBarChart class="size-4" [strokeWidth]="1.8"></svg>
                 </span>
                 <span class="text-sm font-medium">{{ i18n.t('تقرير شهري', 'Monthly report') }}</span>
-              </button>
+              </a>
             </div>
 
-            <button
-              type="button"
-              (click)="notifyUpcomingFeature('بنك الأسئلة', 'Question bank')"
+            <a
+              routerLink="/question-bank"
               class="group mt-2.5 flex w-full items-center justify-between rounded-lg border border-dashed px-4 py-2.5 text-sm transition-colors hover:border-solid hover:bg-accent"
             >
               <span class="flex items-center gap-2">
@@ -411,7 +401,7 @@
                 class="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 rtl:-scale-x-100"
                 [strokeWidth]="1.8"
               ></svg>
-            </button>
+            </a>
           </div>
         </section>
 
@@ -421,14 +411,13 @@
             <h2 class="font-semibold leading-tight">
               {{ i18n.t('رسوم غير مدفوعة', 'Unpaid fees') }}
             </h2>
-            <button
-              type="button"
-              (click)="notifyUpcomingFeature('المدفوعات', 'Payments')"
+            <a
+              routerLink="/payments"
               class="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors hover:bg-accent"
             >
               <span>{{ i18n.t('الكل', 'All') }}</span>
               <svg lucideChevronLeft class="size-4 ltr:-scale-x-100" [strokeWidth]="1.8"></svg>
-            </button>
+            </a>
           </header>
 
           <div class="p-5">
@@ -458,7 +447,7 @@
                         </p>
                         <button
                           type="button"
-                          (click)="sendReminder(student)"
+                          (click)="sendReminder(student, p)"
                           class="text-[11px] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                         >
                           {{ i18n.t('إرسال تذكير', 'Send reminder') }}
@@ -497,9 +486,8 @@
               <ul class="space-y-2 stagger">
                 @for (student of followUpStudents(); track student.id) {
                   <li>
-                    <button
-                      type="button"
-                      (click)="notifyUpcomingFeature('ملف الطالب', 'Student profile')"
+                    <a
+                      [routerLink]="['/students', student.id]"
                       class="flex w-full gap-3 rounded-lg border p-3 text-start transition-colors hover:bg-accent"
                     >
                       <span
@@ -523,7 +511,7 @@
                           }
                         </div>
                       </div>
-                    </button>
+                    </a>
                   </li>
                 }
               </ul>

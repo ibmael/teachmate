@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   computed,
   inject,
   signal,
@@ -45,6 +44,7 @@ import {
   monthName,
   zoned,
 } from '../../core/utils/format.util';
+import { DialogComponent } from '../../shared/components/dialog/dialog.component';
 import { LessonFormDialogComponent } from './components/lesson-form-dialog/lesson-form-dialog.component';
 
 const DAY = 86_400_000;
@@ -75,6 +75,7 @@ export const SUBJECT_ICONS: Record<SubjectId, LucideIconData> = {
     LucideCheck,
     LucideX,
     LucideClock,
+    DialogComponent,
     LessonFormDialogComponent,
   ],
   templateUrl: './schedule.component.html',
@@ -305,8 +306,14 @@ export class ScheduleComponent {
     this.selectedLesson.set(null);
     this.notice.show(
       this.i18n.t('تم إلغاء الدرس', 'Lesson cancelled'),
-      this.i18n.t('يمكن إعادة جدولة الدرس في وقت آخر.', 'You can reschedule the lesson at another time.'),
+      this.i18n.t('تقدري ترجّعيه من تفاصيل الدرس.', 'You can bring it back from the lesson details.'),
     );
+  }
+
+  protected restoreLesson(lesson: Lesson): void {
+    this.lessonRepo.restoreLesson(lesson.id);
+    this.selectedLesson.set(null);
+    this.notice.show(this.i18n.t('رجع الدرس للجدول ✓', 'Lesson is back on the schedule ✓'));
   }
 
   protected onLessonAdded(): void {
@@ -314,15 +321,6 @@ export class ScheduleComponent {
     this.notice.show(
       this.i18n.t('تمت إضافة الدرس ✓', 'Lesson added ✓'),
     );
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.showAddDialog()) {
-      this.showAddDialog.set(false);
-    } else if (this.selectedLesson()) {
-      this.selectedLesson.set(null);
-    }
   }
 
   // ── Utility ───────────────────────────────────────────────────────

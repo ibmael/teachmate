@@ -6,7 +6,6 @@ import {
   LucidePlus,
   LucideSearch,
   LucideTrash2,
-  LucideX,
 } from '@lucide/angular';
 
 import { gradeLabel, subjectName } from '../../core/data/tutor-mock.data';
@@ -36,7 +35,6 @@ import {
     LucidePlus,
     LucideSearch,
     LucideTrash2,
-    LucideX,
   ],
   templateUrl: './questions.component.html',
   styleUrl: './questions.component.css',

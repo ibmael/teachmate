@@ -36,24 +36,24 @@ export class LocalLessonRepository extends LessonRepository {
 
   override getLessons(from: number, to: number): readonly Lesson[] {
     const students = this.studentRepo.students();
-    const nowMs = this.clock.now();
+    const nowMs = this.clock.minute();
     const overrides = this.statusOverrides();
     const added = this.oneOffLessons();
 
-    const base = lessonsBetween(from, to, students, nowMs);
-    const withOverrides = base.map((l): Lesson =>
-      overrides.has(l.id) ? { ...l, status: overrides.get(l.id)! } : l,
-    );
+    const byClock = (l: Lesson): LessonStatus =>
+      l.start + l.duration * 60_000 <= nowMs ? 'done' : l.start <= nowMs ? 'live' : 'upcoming';
+    const resolve = (l: Lesson, fallback: LessonStatus): Lesson => {
+      const set = overrides.get(l.id);
+      // 'upcoming' is stored when a cancellation is undone.
+      return { ...l, status: set === 'upcoming' ? byClock(l) : (set ?? fallback) };
+    };
 
+    const base = lessonsBetween(from, to, students, nowMs).map((l) => resolve(l, l.status));
+    const known = new Set(students.map((s) => s.id));
     const addedInRange = added
-      .filter((l) => l.start >= from && l.start < to)
-      .map((l): Lesson => {
-        if (overrides.has(l.id)) return { ...l, status: overrides.get(l.id)! };
-        const end = l.start + l.duration * 60_000;
-        const status: LessonStatus = end <= nowMs ? 'done' : l.start <= nowMs ? 'live' : 'upcoming';
-        return { ...l, status };
-      });
-    return [...withOverrides, ...addedInRange].sort((a, b) => a.start - b.start);
+      .filter((l) => l.start >= from && l.start < to && known.has(l.studentId))
+      .map((l) => resolve(l, byClock(l)));
+    return [...base, ...addedInRange].sort((a, b) => a.start - b.start);
   }
 
   override markDone(id: string): void {
@@ -62,6 +62,10 @@ export class LocalLessonRepository extends LessonRepository {
 
   override cancelLesson(id: string): void {
     this.setStatus(id, 'canceled');
+  }
+
+  override restoreLesson(id: string): void {
+    this.setStatus(id, 'upcoming');
   }
 
   override addLesson(input: CreateLessonInput): void {

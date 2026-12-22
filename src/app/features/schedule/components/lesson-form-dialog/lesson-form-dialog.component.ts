@@ -12,17 +12,18 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { LucideCalendarPlus, LucideX } from '@lucide/angular';
 
+import { studentName } from '../../../../core/data/tutor-mock.data';
 import { LessonRepository } from '../../../../core/repositories/lesson.repository';
 import { StudentRepository } from '../../../../core/repositories/student.repository';
 import { I18nService } from '../../../../core/services/i18n.service';
 import { SUBJECT_IDS, SUBJECTS, type SubjectId } from '../../../../core/models/tutor.model';
-import { uaeTime } from '../../../../core/utils/format.util';
+import { dayKey, uaeTime } from '../../../../core/utils/format.util';
+import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 
 @Component({
   selector: 'app-lesson-form-dialog',
-  imports: [ReactiveFormsModule, LucideCalendarPlus, LucideX],
+  imports: [ReactiveFormsModule, DialogComponent],
   templateUrl: './lesson-form-dialog.component.html',
   styleUrl: './lesson-form-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,9 +50,11 @@ export class LessonFormDialogComponent implements OnInit {
     duration:  [60, [Validators.required, Validators.min(15)]],
   });
 
+  private readonly studentId = signal('');
+
   /** Subjects for the currently selected student. */
   protected readonly availableSubjects = computed(() => {
-    const id = this.form.get('studentId')?.value;
+    const id = this.studentId();
     if (!id) return SUBJECT_IDS;
     const s = this.studentRepo.getById(id);
     return s?.subjects ?? SUBJECT_IDS;
@@ -61,17 +64,13 @@ export class LessonFormDialogComponent implements OnInit {
 
   ngOnInit(): void {
     // Pre-fill date to today (UAE date in YYYY-MM-DD)
-    const today = new Date();
-    const yyyy = today.getFullYear();
-    const mm   = String(today.getMonth() + 1).padStart(2, '0');
-    const dd   = String(today.getDate()).padStart(2, '0');
-    this.form.patchValue({ date: `${yyyy}-${mm}-${dd}`, time: '16:00' });
+    this.form.patchValue({ date: dayKey(Date.now()), time: '16:00' });
   }
 
   protected studentName(id: string): string {
     const s = this.studentRepo.getById(id);
     if (!s) return id;
-    return this.i18n.lang() === 'en' ? (s.nameEn ?? s.name) : s.name;
+    return studentName(s, this.i18n.lang());
   }
 
   protected subjectLabel(id: SubjectId): string {
@@ -81,6 +80,7 @@ export class LessonFormDialogComponent implements OnInit {
   protected get f() { return this.form.controls; }
 
   protected onStudentChange(): void {
+    this.studentId.set(this.f.studentId.value ?? '');
     // Reset subject if the new student doesn't offer the selected one
     const subs = this.availableSubjects();
     const cur  = this.f.subject.value as SubjectId;

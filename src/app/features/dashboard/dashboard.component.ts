@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   LucideAlarmClock,
   LucideArrowUpRight,
@@ -40,6 +41,7 @@ import {
   type PaymentStatus,
   type Student,
   type SubjectId,
+  type UnpaidBalance,
   SUBJECTS,
 } from '../../core/models/tutor.model';
 import { monthPayments } from '../../core/data/payments.util';
@@ -50,7 +52,7 @@ import { SettingsRepository } from '../../core/repositories/settings.repository'
 import { StudentRepository } from '../../core/repositories/student.repository';
 import { ClockService } from '../../core/services/clock.service';
 import { I18nService } from '../../core/services/i18n.service';
-import { NoticeService } from '../../core/services/notice.service';
+import { feeReminderText, openWhatsApp } from '../../core/utils/contact.util';
 
 const SUBJECT_ICONS: Record<SubjectId, LucideIconData> = {
   science: LucideMicroscope.icon,
@@ -70,6 +72,7 @@ const LESSON_STATUS_META: Record<LessonStatus, { ar: string; en: string; dot: st
 @Component({
   selector: 'app-dashboard',
   imports: [
+    RouterLink,
     LucideDynamicIcon,
     LucideAlarmClock,
     LucideArrowUpRight,
@@ -96,7 +99,6 @@ export class DashboardComponent {
   private readonly clock = inject(ClockService);
   private readonly lessonRepo = inject(LessonRepository);
   private readonly studentRepo = inject(StudentRepository);
-  private readonly noticeService = inject(NoticeService);
   private readonly paymentRepo = inject(PaymentRepository);
   private readonly settingsRepo = inject(SettingsRepository);
 
@@ -236,26 +238,19 @@ export class DashboardComponent {
     return (first + second).toUpperCase();
   }
 
-  protected sendReminder(student: Student): void {
-    const parentName = this.i18n.d(student.parent.name);
-    this.noticeService.show(
-      this.i18n.t(
-        `تم إرسال تذكير إلى ${student.parent.name}`,
-        `Reminder sent to ${parentName}`,
-      ),
-      this.i18n.t(
-        `عبر واتساب من ${this.settingsRepo.settings().whatsapp} (نموذج تجريبي)`,
-        `Via WhatsApp from ${this.settingsRepo.settings().whatsapp} (prototype)`,
-      ),
-    );
-  }
-
-  protected notifyUpcomingFeature(arTitle: string, enTitle: string): void {
-    this.noticeService.show(
-      this.i18n.t(`${arTitle} — قريبًا`, `${enTitle} — Coming soon`),
-      this.i18n.t(
-        'سيتم بناء هذه الميزة في الخطوات القادمة.',
-        'This feature will be implemented in an upcoming step.',
+  /** Opens WhatsApp with the reminder written; the teacher sends it herself. */
+  protected sendReminder(student: Student, payment: UnpaidBalance): void {
+    openWhatsApp(
+      student.parent.phone,
+      feeReminderText(
+        {
+          parent: this.i18n.d(student.parent.name),
+          student: this.getStudentName(student),
+          month: this.i18n.month(payment.month),
+          balance: this.i18n.money(payment.balance),
+          teacher: this.teacherDisplayName(),
+        },
+        this.i18n.lang(),
       ),
     );
   }

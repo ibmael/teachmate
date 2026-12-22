@@ -1,7 +1,7 @@
-import { Component, HostListener, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   LucideCalendarDays,
   LucideDynamicIcon,
@@ -30,6 +30,7 @@ import { ClockService } from '../../../core/services/clock.service';
 import { I18nService } from '../../../core/services/i18n.service';
 import { NoticeService } from '../../../core/services/notice.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { DialogComponent } from '../dialog/dialog.component';
 
 type NavPath =
   | '/'
@@ -48,7 +49,6 @@ interface NavItem {
   shortAr: string;
   shortEn: string;
   icon: LucideIconData;
-  implemented?: boolean;
 }
 
 interface NavGroup {
@@ -69,7 +69,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الرئيسية',
         shortEn: 'Home',
         icon: LucideLayoutDashboard.icon,
-        implemented: true,
       },
     ],
   },
@@ -84,7 +83,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الطلاب',
         shortEn: 'Students',
         icon: LucideUsers.icon,
-        implemented: true,
       },
       {
         to: '/schedule',
@@ -93,7 +91,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الجدول',
         shortEn: 'Schedule',
         icon: LucideCalendarDays.icon,
-        implemented: true,
       },
     ],
   },
@@ -108,7 +105,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'أوراق العمل',
         shortEn: 'Worksheets',
         icon: LucideSparkles.icon,
-        implemented: true,
       },
       {
         to: '/question-bank',
@@ -117,7 +113,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'بنك الأسئلة',
         shortEn: 'Questions',
         icon: LucideLibrary.icon,
-        implemented: true,
       },
     ],
   },
@@ -132,7 +127,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'المدفوعات',
         shortEn: 'Payments',
         icon: LucideWallet.icon,
-        implemented: true,
       },
       {
         to: '/reports',
@@ -141,7 +135,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'التقارير',
         shortEn: 'Reports',
         icon: LucideFileBarChart.icon,
-        implemented: true,
       },
       {
         to: '/settings',
@@ -150,7 +143,6 @@ const NAV_GROUPS: NavGroup[] = [
         shortAr: 'الإعدادات',
         shortEn: 'Settings',
         icon: LucideSettings.icon,
-        implemented: true,
       },
     ],
   },
@@ -162,6 +154,7 @@ const MOBILE_MAIN_PATHS = new Set<NavPath>(['/', '/students', '/schedule', '/wor
 @Component({
   selector: 'app-shell',
   imports: [
+    DialogComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -194,6 +187,19 @@ export class AppShellComponent {
     ),
     { initialValue: this.router.url },
   );
+
+  constructor() {
+    // A new page starts at the top. Filters in the URL and the Back button keep their place.
+    let path = this.router.url.split(/[?#]/)[0];
+    let isBack = false;
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationStart) isBack = event.navigationTrigger === 'popstate';
+      if (!(event instanceof NavigationEnd)) return;
+      const next = event.urlAfterRedirects.split(/[?#]/)[0];
+      if (next !== path && !isBack) window.scrollTo(0, 0);
+      path = next;
+    });
+  }
 
   protected readonly currentPageTitle = computed(() => {
     const url = this.currentUrl();
@@ -236,11 +242,6 @@ export class AppShellComponent {
     initialsOf(this.teacherDisplayName()),
   );
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.mobileMoreOpen.set(false);
-  }
-
   protected toggleSidebar(): void {
     this.collapsed.update((c) => !c);
   }
@@ -251,17 +252,5 @@ export class AppShellComponent {
 
   protected closeMobileMore(): void {
     this.mobileMoreOpen.set(false);
-  }
-
-  protected notifyUpcoming(item: NavItem): void {
-    this.mobileMoreOpen.set(false);
-    const label = this.i18n.lang() === 'en' ? item.en : item.ar;
-    this.noticeService.show(
-      this.i18n.t(`${label} — قريبًا`, `${label} — Coming soon`),
-      this.i18n.t(
-        'سيتم بناء هذه الصفحة في الخطوات القادمة.',
-        'This feature will be implemented in an upcoming step.',
-      ),
-    );
   }
 }

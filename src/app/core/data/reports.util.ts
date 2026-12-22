@@ -1,6 +1,6 @@
 import { lessonsBetween } from './tutor-mock.data';
 import { monthStart, nextMonthStart } from './payments.util';
-import type { Payment, Student, SubjectId } from '../models/tutor.model';
+import type { Lesson, Payment, Student, SubjectId } from '../models/tutor.model';
 
 export interface StudentReportRow {
   studentId: string;
@@ -44,10 +44,9 @@ export function buildMonthlyReport(
   students: readonly Student[],
   payments: readonly Payment[],
   nowMs: number = Date.now(),
+  /** The month's lessons with the tutor's own changes; generated from the slots when left out. */
+  lessons: readonly Lesson[] = lessonsBetween(monthStart(month), nextMonthStart(month), students, nowMs),
 ): MonthlyReport {
-  const from = monthStart(month);
-  const to = nextMonthStart(month);
-  const lessons = lessonsBetween(from, to, students, nowMs);
   const rows = payments.filter((p) => p.month === month);
 
   const billed = rows.reduce((n, p) => n + p.amount, 0);

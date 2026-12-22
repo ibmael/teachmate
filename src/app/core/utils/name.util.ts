@@ -3,7 +3,7 @@ const HONORIFICS = new Set(['ms', 'mr', 'mrs', 'miss', 'dr', 'prof', 'eng', 'ا'
 
 /**
  * Two letters for an avatar, taken from the name itself: the honorific and the
- * Arabic definite article are dropped, so "أ. هاجر الغندور" gives "هغ".
+ * Arabic definite article are dropped, so "أ. سارة المنصوري" gives "سم".
  */
 export function initialsOf(name: string): string {
   const parts = name

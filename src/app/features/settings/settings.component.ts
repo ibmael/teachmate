@@ -8,6 +8,7 @@ import {
   LucideSave,
   LucideSettings,
   LucideSun,
+  LucideUpload,
 } from '@lucide/angular';
 
 import { gradeLabel, studentName } from '../../core/data/tutor-mock.data';
@@ -16,9 +17,12 @@ import { LessonRepository } from '../../core/repositories/lesson.repository';
 import { PaymentRepository } from '../../core/repositories/payment.repository';
 import { SettingsRepository } from '../../core/repositories/settings.repository';
 import { StudentRepository } from '../../core/repositories/student.repository';
+import { RecordsRepository } from '../../core/repositories/records.repository';
+import { BackupService, type BackupData } from '../../core/services/backup.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { NoticeService } from '../../core/services/notice.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { DialogComponent } from '../../shared/components/dialog/dialog.component';
 
 @Component({
   selector: 'app-settings',
@@ -31,6 +35,8 @@ import { ThemeService } from '../../core/services/theme.service';
     LucideSave,
     LucideSettings,
     LucideSun,
+    LucideUpload,
+    DialogComponent,
   ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.css',
@@ -46,6 +52,10 @@ export class SettingsComponent {
   private readonly notice = inject(NoticeService);
   protected readonly theme = inject(ThemeService);
   protected readonly i18n = inject(I18nService);
+
+  private readonly recordsRepo = inject(RecordsRepository);
+  private readonly backup = inject(BackupService);
+  protected readonly pendingBackup = signal<BackupData | null>(null);
 
   protected readonly confirmReset = signal(false);
   protected readonly submitted = signal(false);
@@ -105,6 +115,7 @@ export class SettingsComponent {
     this.paymentRepo.reset();
     this.questionRepo.reset();
     this.settingsRepo.reset();
+    this.recordsRepo.reset();
     this.rateDraft.set({});
     this.form.reset({
       teacherNameAr: this.settingsRepo.get().teacherNameAr,
@@ -119,16 +130,28 @@ export class SettingsComponent {
     );
   }
 
+  protected async pickBackup(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const data = this.backup.parse(await file.text());
+    if (data) this.pendingBackup.set(data);
+    else
+      this.notice.show(
+        this.i18n.t('الملف ده مش نسخة احتياطية سليمة', 'That file is not a valid backup'),
+        this.i18n.t('بياناتك الحالية زي ما هي.', 'Your current data is untouched.'),
+      );
+  }
+
+  protected restoreBackup(data: BackupData): void {
+    this.backup.restore(data);
+    // Every store reads the device once, when the app starts.
+    window.location.reload();
+  }
+
   /** A JSON copy of everything stored on the device. */
   protected exportData(): void {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      settings: this.settingsRepo.get(),
-      students: this.studentRepo.getAll(),
-      payments: this.paymentRepo.getAll(),
-      questions: this.questionRepo.getAll(),
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const blob = new Blob([this.backup.create()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

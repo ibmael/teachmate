@@ -103,6 +103,10 @@
             <svg lucideMessageCircle class="size-4" [strokeWidth]="1.8"></svg>
             <span>{{ i18n.t('مراسلة ولي الأمر', 'Message parent') }}</span>
           </button>
+          <button type="button" class="btn" (click)="sendReport(s)">
+            <svg lucideFileBarChart class="size-4" [strokeWidth]="1.8"></svg>
+            <span>{{ i18n.t('تقرير واتساب', 'WhatsApp report') }}</span>
+          </button>
         </div>
       </div>
 
@@ -320,7 +324,7 @@
                     {{ getSubjectLabel(n.subject) }}
                   </span>
                   <span>{{ i18n.d(n.topic) }}</span>
-                  @if (!n.canceled) {
+                  @if (!n.canceled && n.rating > 0) {
                     <span
                       class="flex items-center gap-0.5"
                       [attr.aria-label]="
@@ -342,10 +346,23 @@
                 </div>
                 <p
                   class="mt-1.5 text-sm leading-relaxed"
-                  [class.text-muted-foreground]="n.canceled"
+                  [class.text-muted-foreground]="n.canceled || !n.text"
                 >
-                  {{ n.text }}
+                  {{
+                    n.text ||
+                      (n.canceled
+                        ? i18n.t('أُلغي الدرس.', 'Lesson canceled.')
+                        : i18n.t('لم تُكتب ملاحظة بعد.', 'No note yet.'))
+                  }}
                 </p>
+                <button
+                  type="button"
+                  (click)="openNote(n)"
+                  class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline print:hidden"
+                >
+                  <svg lucidePencil class="size-3" [strokeWidth]="1.8"></svg>
+                  {{ n.text ? i18n.t('تعديل الملاحظة', 'Edit note') : i18n.t('كتابة ملاحظة', 'Write a note') }}
+                </button>
               </li>
             }
           </ol>
@@ -373,6 +390,12 @@
 
       <!-- Tab: Homework -->
       @if (activeTab() === 'homework') {
+        <div class="mb-4 flex justify-end print:hidden">
+          <button type="button" class="btn" (click)="addingHomework.set(true)">
+            <svg lucidePlus class="size-4" [strokeWidth]="1.8"></svg>
+            {{ i18n.t('إضافة واجب', 'Set homework') }}
+          </button>
+        </div>
         @if (homework().length > 0) {
           <div>
             <dl class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -405,12 +428,38 @@
                       <span>{{ i18n.t('التسليم', 'Due') }} {{ i18n.date(h.due) }}</span>
                     </p>
                   </div>
-                  <span
-                    class="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs font-medium text-foreground"
-                  >
-                    <span class="size-1.5 shrink-0 rounded-full" [class]="getHwStatusDot(h.status)"></span>
-                    {{ getHwStatusLabel(h.status) }}
-                  </span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    @if (!h.marked) {
+                      <span
+                        class="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs font-medium text-foreground"
+                      >
+                        <span class="size-1.5 shrink-0 rounded-full" [class]="getHwStatusDot(h.status)"></span>
+                        {{ getHwStatusLabel(h.status) }}
+                      </span>
+                    }
+                    <div class="inline-flex rounded-md border p-0.5" role="group" [attr.aria-label]="i18n.t('التقييم', 'Mark')">
+                      @for (mark of hwMarks; track mark) {
+                        <button
+                          type="button"
+                          (click)="markHomework(h, mark)"
+                          [attr.aria-pressed]="h.status === mark"
+                          class="inline-flex h-7 items-center gap-1.5 rounded px-2 text-xs whitespace-nowrap transition-colors"
+                          [class]="h.status === mark ? 'bg-accent font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'"
+                        >
+                          <span class="size-1.5 rounded-full" [class]="getHwStatusDot(mark)"></span>
+                          {{ getHwStatusLabel(mark) }}
+                        </button>
+                      }
+                    </div>
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      (click)="deletingHomework.set(h)"
+                      [attr.aria-label]="i18n.t('حذف الواجب', 'Delete homework')"
+                    >
+                      <svg lucideTrash2 class="size-4" [strokeWidth]="1.8"></svg>
+                    </button>
+                  </div>
                 </li>
               }
             </ul>
@@ -444,7 +493,7 @@
                 <div class="min-w-0">
                   <p class="text-sm font-medium">{{ i18n.month(p.month) }}</p>
                   <p class="text-xs text-muted-foreground">
-                    {{ p.lessons }} {{ i18n.t('حصة', 'lessons') }} × {{ i18n.money(s.rate) }}
+                    {{ p.lessons }} {{ i18n.t('حصة', 'lessons') }} × {{ i18n.money(p.rate) }}
                     @if (p.paidOnMs) {
                       · {{ i18n.t('دُفع', 'paid') }} {{ i18n.date(p.paidOnMs) }}
                       @if (p.method) {
@@ -489,23 +538,74 @@
       (closed)="closeEditDialog()"
     />
 
+    @if (addingHomework()) {
+      <app-homework-dialog [studentId]="s.id" (closed)="addingHomework.set(false)" />
+    }
+
+    @if (editingNote(); as note) {
+      <app-dialog
+        [heading]="i18n.t('ملاحظة الدرس', 'Lesson note')"
+        [description]="i18n.date(note.date) + ' · ' + getSubjectLabel(note.subject)"
+        (closed)="editingNote.set(null)"
+      >
+        <form class="space-y-4" (submit)="$event.preventDefault(); saveNote(note)">
+          <textarea
+            class="field-area"
+            rows="5"
+            maxlength="1000"
+            [value]="noteText()"
+            (input)="noteText.set($any($event.target).value)"
+            [attr.aria-label]="i18n.t('الملاحظة', 'Note')"
+            [placeholder]="i18n.t('شرحتوا إيه؟ وإيه اللي محتاج مراجعة؟', 'What did you cover, and what needs review?')"
+          ></textarea>
+          @if (!note.canceled) {
+            <div class="flex items-center gap-2 text-sm">
+              <span class="font-medium">{{ i18n.t('التقييم', 'Rating') }}</span>
+              @for (starIdx of starIndexes; track starIdx) {
+                <button
+                  type="button"
+                  class="p-0.5"
+                  (click)="noteRating.set(noteRating() === starIdx + 1 ? 0 : starIdx + 1)"
+                  [attr.aria-pressed]="starIdx < noteRating()"
+                  [attr.aria-label]="i18n.t(starIdx + 1 + ' من 5', starIdx + 1 + ' of 5')"
+                >
+                  <svg
+                    lucideStar
+                    class="size-5"
+                    [class.fill-foreground]="starIdx < noteRating()"
+                    [class.text-border]="starIdx >= noteRating()"
+                    [strokeWidth]="1.8"
+                  ></svg>
+                </button>
+              }
+            </div>
+          }
+          <div class="dialog-actions">
+            <button type="button" class="btn" (click)="editingNote.set(null)">{{ i18n.t('إلغاء', 'Cancel') }}</button>
+            <button type="submit" class="btn-primary">{{ i18n.t('حفظ', 'Save') }}</button>
+          </div>
+        </form>
+      </app-dialog>
+    }
+
+    @if (deletingHomework(); as h) {
+      <app-dialog size="sm" [heading]="i18n.t('حذف الواجب؟', 'Delete homework?')" (closed)="deletingHomework.set(null)">
+        <p class="text-sm text-muted-foreground">{{ h.title }}</p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" (click)="deletingHomework.set(null)">{{ i18n.t('إلغاء', 'Cancel') }}</button>
+          <button type="button" class="btn-danger" (click)="confirmDeleteHomework(h)">{{ i18n.t('حذف', 'Delete') }}</button>
+        </div>
+      </app-dialog>
+    }
+
     <!-- Delete Confirmation Dialog -->
     @if (deleteConfirmOpen()) {
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-xs"
-        (click)="closeDeleteConfirm()"
-        role="alertdialog"
-        aria-modal="true"
-        [attr.aria-label]="i18n.t('تأكيد حذف الطالب', 'Confirm delete student')"
+      <app-dialog
+        size="sm"
+        [heading]="i18n.t('حذف ملف الطالب؟', 'Delete student profile?')"
+        (closed)="closeDeleteConfirm()"
       >
-        <div
-          (click)="$event.stopPropagation()"
-          class="w-full max-w-md rounded-xl border bg-background p-6 shadow-lift animate-rise"
-        >
-          <h2 class="text-lg font-semibold">
-            {{ i18n.t('حذف ملف الطالب؟', 'Delete student profile?') }}
-          </h2>
-          <p class="mt-2 text-sm text-muted-foreground">
+          <p class="text-sm text-muted-foreground">
             {{
               i18n.t(
                 'هل أنت متأكدة من حذف ملف ' + displayName() + '؟ لا يمكن التراجع عن هذا الإجراء.',
@@ -513,7 +613,7 @@
               )
             }}
           </p>
-          <div class="mt-5 flex justify-end gap-2">
+          <div class="dialog-actions">
             <button
               type="button"
               (click)="closeDeleteConfirm()"
@@ -529,8 +629,7 @@
               {{ i18n.t('تأكيد الحذف', 'Delete') }}
             </button>
           </div>
-        </div>
-      </div>
+      </app-dialog>
     }
   </div>
 }

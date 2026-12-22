@@ -5,6 +5,8 @@ import { routes } from './app.routes';
 import { LessonRepository } from './core/repositories/lesson.repository';
 import { LocalLessonRepository } from './core/repositories/local-lesson.repository';
 import { LocalPaymentRepository } from './core/repositories/local-payment.repository';
+import { LocalRecordsRepository } from './core/repositories/local-records.repository';
+import { RecordsRepository } from './core/repositories/records.repository';
 import { LocalQuestionRepository } from './core/repositories/local-question.repository';
 import { LocalSettingsRepository } from './core/repositories/local-settings.repository';
 import { LocalStudentRepository } from './core/repositories/local-student.repository';
@@ -26,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     { provide: StudentRepository, useClass: LocalStudentRepository },
     { provide: LessonRepository, useClass: LocalLessonRepository },
     { provide: PaymentRepository, useClass: LocalPaymentRepository },
+    { provide: RecordsRepository, useClass: LocalRecordsRepository },
     { provide: QuestionRepository, useClass: LocalQuestionRepository },
     { provide: SettingsRepository, useClass: LocalSettingsRepository },
   ],

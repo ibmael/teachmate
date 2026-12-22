@@ -1,123 +1,97 @@
 @if (open()) {
-  <div
-    class="fixed inset-0 z-50 flex items-end bg-background/70 backdrop-blur-xs sm:items-center"
-    (click)="closed.emit()"
-    role="presentation"
+  <app-dialog
+    [heading]="i18n.t('تسجيل دفعة', 'Record a payment')"
+    [description]="studentLabel()"
+    (closed)="closed.emit()"
   >
-    <div
-      class="relative w-full rounded-t-2xl border bg-background p-6 shadow-lift animate-rise sm:mx-auto sm:max-w-md sm:rounded-2xl"
-      (click)="$event.stopPropagation()"
-      role="dialog"
-      aria-modal="true"
-      [attr.aria-label]="i18n.t('تسجيل دفعة', 'Record a payment')"
-    >
-      <div class="mb-5 flex items-start justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <svg lucideWallet class="size-5 text-primary" [strokeWidth]="1.8"></svg>
-          <div>
-            <h2 class="text-base font-semibold">{{ i18n.t('تسجيل دفعة', 'Record a payment') }}</h2>
-            <p class="text-xs text-muted-foreground">{{ studentLabel() }}</p>
-          </div>
+    <div class="mb-4 flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm">
+      <span class="text-muted-foreground">{{ i18n.t('المتبقي على الطالب', 'Still owed') }}</span>
+      <span class="font-semibold tabular-nums">{{ i18n.money(balance()) }}</span>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4">
+      <div class="space-y-1.5">
+        <label class="block text-sm font-medium" for="pd-amount">
+          {{ i18n.t('المبلغ المدفوع', 'Amount paid') }}
+          <span class="ms-0.5 text-destructive" aria-hidden="true">*</span>
+        </label>
+        <div class="relative">
+          <svg
+            lucideBanknote
+            class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            [strokeWidth]="1.8"
+          ></svg>
+          <input
+            id="pd-amount"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            [max]="balance()"
+            formControlName="amount"
+            class="w-full rounded-lg border bg-background py-2 pe-3 ps-9 text-sm tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+            [class.border-destructive]="submitted() && amount.invalid"
+          />
         </div>
+        @if (submitted() && amount.invalid) {
+          <p class="text-xs text-destructive">
+            @if (amount.hasError('overBalance')) {
+              {{ i18n.t('المبلغ أكبر من المتبقي', 'That is more than is owed') }}
+            } @else {
+              {{ i18n.t('اكتب مبلغًا أكبر من صفر', 'Enter an amount above zero') }}
+            }
+          </p>
+        } @else {
+          <p class="text-xs text-muted-foreground">
+            {{ i18n.t('هيتبقى بعد الدفعة: ', 'Left after this payment: ') }}
+            <span class="tabular-nums">{{ i18n.money(remainingAfter) }}</span>
+          </p>
+        }
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="pd-method">
+            {{ i18n.t('طريقة الدفع', 'Method') }}
+          </label>
+          <select
+            id="pd-method"
+            formControlName="method"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            @for (m of methods; track m.id) {
+              <option [value]="m.id">{{ i18n.lang() === 'en' ? m.en : m.ar }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-sm font-medium" for="pd-date">
+            {{ i18n.t('تاريخ الدفع', 'Paid on') }}
+          </label>
+          <input
+            id="pd-date"
+            type="date"
+            formControlName="date"
+            class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
+      </div>
+
+      <div class="dialog-actions">
         <button
           type="button"
           (click)="closed.emit()"
-          class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-          [attr.aria-label]="i18n.t('إغلاق', 'Close')"
+          class="inline-flex h-9 items-center rounded-md border bg-background px-4 text-sm transition-colors hover:bg-accent"
         >
-          <svg lucideX class="size-4" [strokeWidth]="1.8"></svg>
+          {{ i18n.t('إلغاء', 'Cancel') }}
+        </button>
+        <button
+          type="submit"
+          class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          {{ i18n.t('تسجيل الدفعة', 'Record payment') }}
         </button>
       </div>
-
-      <div class="mb-4 flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm">
-        <span class="text-muted-foreground">{{ i18n.t('المتبقي على الطالب', 'Still owed') }}</span>
-        <span class="font-semibold tabular-nums">{{ i18n.money(balance()) }}</span>
-      </div>
-
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4">
-        <div class="space-y-1.5">
-          <label class="block text-sm font-medium" for="pd-amount">
-            {{ i18n.t('المبلغ المدفوع', 'Amount paid') }}
-            <span class="ms-0.5 text-destructive" aria-hidden="true">*</span>
-          </label>
-          <div class="relative">
-            <svg
-              lucideBanknote
-              class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              [strokeWidth]="1.8"
-            ></svg>
-            <input
-              id="pd-amount"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              [max]="balance()"
-              formControlName="amount"
-              class="w-full rounded-lg border bg-background py-2 pe-3 ps-9 text-sm tabular-nums transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
-              [class.border-destructive]="submitted() && amount.invalid"
-            />
-          </div>
-          @if (submitted() && amount.invalid) {
-            <p class="text-xs text-destructive">
-              @if (amount.hasError('overBalance')) {
-                {{ i18n.t('المبلغ أكبر من المتبقي', 'That is more than is owed') }}
-              } @else {
-                {{ i18n.t('اكتب مبلغًا أكبر من صفر', 'Enter an amount above zero') }}
-              }
-            </p>
-          } @else {
-            <p class="text-xs text-muted-foreground">
-              {{ i18n.t('هيتبقى بعد الدفعة: ', 'Left after this payment: ') }}
-              <span class="tabular-nums">{{ i18n.money(remainingAfter) }}</span>
-            </p>
-          }
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div class="space-y-1.5">
-            <label class="block text-sm font-medium" for="pd-method">
-              {{ i18n.t('طريقة الدفع', 'Method') }}
-            </label>
-            <select
-              id="pd-method"
-              formControlName="method"
-              class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              @for (m of methods; track m.id) {
-                <option [value]="m.id">{{ i18n.lang() === 'en' ? m.en : m.ar }}</option>
-              }
-            </select>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block text-sm font-medium" for="pd-date">
-              {{ i18n.t('تاريخ الدفع', 'Paid on') }}
-            </label>
-            <input
-              id="pd-date"
-              type="date"
-              formControlName="date"
-              class="w-full rounded-lg border bg-background px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button
-            type="button"
-            (click)="closed.emit()"
-            class="inline-flex h-9 items-center rounded-md border bg-background px-4 text-sm transition-colors hover:bg-accent"
-          >
-            {{ i18n.t('إلغاء', 'Cancel') }}
-          </button>
-          <button
-            type="submit"
-            class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            {{ i18n.t('تسجيل الدفعة', 'Record payment') }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
+    </form>
+  </app-dialog>
 }

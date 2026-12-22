@@ -9,6 +9,9 @@ export class ClockService {
 
   readonly now = signal<number>(Date.now());
 
+  /** `now` in whole minutes, for work too heavy to repeat every second. */
+  readonly minute = computed(() => Math.floor(this.now() / 60_000) * 60_000);
+
   readonly cairoDate = computed(() => {
     const locale = this.i18n.lang() === 'en' ? 'en-US' : 'ar-EG';
     return new Intl.DateTimeFormat(locale, {
